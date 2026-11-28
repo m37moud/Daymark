@@ -1,16 +1,71 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.inputStream().use(keystoreProperties::load)
+}
+
+fun Properties.requiredValue(key: String): String? =
+    getProperty(key)?.takeIf { it.isNotBlank() }
+
+val requestedTasks = gradle.startParameter.taskNames.map(String::lowercase)
+val isReleaseTaskRequested = requestedTasks.any { taskName ->
+    "release" in taskName
+}
+
+val releaseStoreFile = keystoreProperties.requiredValue("storeFile")
+val releaseStorePassword = keystoreProperties.requiredValue("storePassword")
+val releaseKeyAlias = keystoreProperties.requiredValue("keyAlias")
+val releaseKeyPassword = keystoreProperties.requiredValue("keyPassword")
+
+
+val hasReleaseSigning = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+).all { it != null }
+
+if (isReleaseTaskRequested) {
+    if (!keystorePropertiesFile.exists()) {
+        throw GradleException(
+            "Release signing requires ${keystorePropertiesFile.name} in the project root. " +
+                    "Add storeFile, storePassword, keyAlias, and keyPassword before running a release task."
+        )
+    }
+    val missingKeys = buildList {
+        if (releaseStoreFile == null) add("storeFile")
+        if (releaseStorePassword == null) add("storePassword")
+        if (releaseKeyAlias == null) add("keyAlias")
+        if (releaseKeyPassword == null) add("keyPassword")
+    }
+
+    if (missingKeys.isNotEmpty()) {
+        throw GradleException(
+            "Release signing is incomplete in ${keystorePropertiesFile.name}. " +
+                    "Missing required keys: ${missingKeys.joinToString(", ")}."
+        )
+    }
+}
+
+
 android {
-    signingConfigs {
-        create("release") {
-            storeFile = file("../jks/work-tracker.jks")
-            storePassword = "REMOVED_FROM_HISTORY"
-            keyPassword = "REMOVED_FROM_HISTORY"
-            keyAlias = "key0"
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyPassword = releaseKeyPassword
+                keyAlias = releaseKeyAlias
+            }
         }
     }
+
     namespace = "dev.daymark.android"
     compileSdk = 37
     defaultConfig {
@@ -22,10 +77,24 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+//            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
     bundle { language { enableSplit = false } }
     buildFeatures { compose = true }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 }
 dependencies {

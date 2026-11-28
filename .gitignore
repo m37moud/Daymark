@@ -15,4 +15,7 @@ iosApp/Daymark/Configuration.xcconfig
 /.idea/
 /iosApp/iosApp.xcodeproj/
 /.agents/
-/jks/work-tracker.jks
+/jks/
+
+keystore.properties
+/androidApp/release/
