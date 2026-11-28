@@ -4,64 +4,39 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use(keystoreProperties::load)
 }
 
-fun Properties.requiredValue(key: String): String? =
-    getProperty(key)?.takeIf { it.isNotBlank() }
+val releaseSigningProperties = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .associateWith { key -> keystoreProperties.getProperty(key).orEmpty() }
+val missingSigningKeys = releaseSigningProperties.filterValues { it.isBlank() }.keys
 
-val requestedTasks = gradle.startParameter.taskNames.map(String::lowercase)
-val isReleaseTaskRequested = requestedTasks.any { taskName ->
-    "release" in taskName
-}
-
-val releaseStoreFile = keystoreProperties.requiredValue("storeFile")
-val releaseStorePassword = keystoreProperties.requiredValue("storePassword")
-val releaseKeyAlias = keystoreProperties.requiredValue("keyAlias")
-val releaseKeyPassword = keystoreProperties.requiredValue("keyPassword")
-
-
-val hasReleaseSigning = listOf(
-    releaseStoreFile,
-    releaseStorePassword,
-    releaseKeyAlias,
-    releaseKeyPassword
-).all { it != null }
-
-if (isReleaseTaskRequested) {
-    if (!keystorePropertiesFile.exists()) {
-        throw GradleException(
-            "Release signing requires ${keystorePropertiesFile.name} in the project root. " +
-                    "Add storeFile, storePassword, keyAlias, and keyPassword before running a release task."
-        )
+if (missingSigningKeys.isNotEmpty()) {
+    val message = "Release packaging requires keystore.properties in the project root. " +
+            "Missing required keys: ${missingSigningKeys.joinToString(", ")}."
+    val requireReleaseSigning = tasks.register("requireReleaseSigning") {
+        doLast {
+            throw GradleException(message)
+        }
     }
-    val missingKeys = buildList {
-        if (releaseStoreFile == null) add("storeFile")
-        if (releaseStorePassword == null) add("storePassword")
-        if (releaseKeyAlias == null) add("keyAlias")
-        if (releaseKeyPassword == null) add("keyPassword")
-    }
-
-    if (missingKeys.isNotEmpty()) {
-        throw GradleException(
-            "Release signing is incomplete in ${keystorePropertiesFile.name}. " +
-                    "Missing required keys: ${missingKeys.joinToString(", ")}."
-        )
+    // Guard the packaging tasks even when another task pulls them into the graph.
+    tasks.named { it == "packageRelease" || it == "signReleaseBundle" }.configureEach {
+        dependsOn(requireReleaseSigning)
     }
 }
-
 
 android {
-    if (hasReleaseSigning) {
+    if (missingSigningKeys.isEmpty()) {
         signingConfigs {
             create("release") {
-                storeFile = file(releaseStoreFile!!)
-                storePassword = releaseStorePassword
-                keyPassword = releaseKeyPassword
-                keyAlias = releaseKeyAlias
+                storeFile = file(releaseSigningProperties.getValue("storeFile"))
+                storePassword = releaseSigningProperties.getValue("storePassword")
+                keyPassword = releaseSigningProperties.getValue("keyPassword")
+                keyAlias = releaseSigningProperties.getValue("keyAlias")
             }
         }
     }
@@ -69,7 +44,6 @@ android {
     namespace = "dev.daymark.android"
     compileSdk = 37
     defaultConfig {
-        signingConfig = signingConfigs.getByName("release")
         applicationId = "dev.daymark.app"
         minSdk = 26
         targetSdk = 37
@@ -85,9 +59,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (hasReleaseSigning) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     bundle { language { enableSplit = false } }
