@@ -24,8 +24,24 @@ class UpgradeJourneyTest {
             val pending = fixture.db.dirtyProjectionDao().dirtyProjections(tracker)
             // Test-only fixture of exported schema 1; this is not an older shipped application.
             fixture.db.useWriterConnection { connection ->
+                connection.executeSQL("DROP TRIGGER tracker_singleton_insert")
+                connection.executeSQL("DROP TRIGGER tracker_singleton_update")
                 connection.executeSQL("ALTER TABLE trackers DROP COLUMN changeRevision")
                 connection.executeSQL("ALTER TABLE balance_adjustments DROP COLUMN note")
+                connection.executeSQL("ALTER TABLE balance_adjustments DROP COLUMN balanceYear")
+                connection.executeSQL("DROP TABLE annual_vacation_policies")
+                connection.executeSQL("DROP TABLE place_addresses")
+                for (column in listOf(
+                    "departure",
+                    "automaticAttempts",
+                    "automaticAttemptLimit",
+                    "automaticGeneration",
+                    "automaticSeriesEditRevision",
+                    "automaticRetryAt",
+                    "automaticResultPending"
+                )) {
+                    connection.executeSQL("ALTER TABLE attendance DROP COLUMN $column")
+                }
                 connection.executeSQL("UPDATE room_master_table SET identity_hash='f1b6d40ea633f7fa529070fcf522c02c' WHERE id=42")
                 connection.executeSQL("PRAGMA user_version=1")
             }

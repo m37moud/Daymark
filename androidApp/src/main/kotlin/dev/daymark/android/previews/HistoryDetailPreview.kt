@@ -8,6 +8,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
 import dev.daymark.history.HistoryMetric
 import dev.daymark.history.HistoryRange
+import dev.daymark.models.attendance.AttendanceStatus
 import dev.daymark.models.attendance.HistoryRecord
 import dev.daymark.presentation.features.historydetail.HistoryDetailActions
 import dev.daymark.presentation.features.historydetail.HistoryDetailContent
@@ -44,7 +45,7 @@ private fun HistoryEarlierVacationPreview() {
     }
 }
 
-@Preview
+@Preview(name = "Holiday before tracking")
 @Composable
 private fun HistoryHolidayDetailPreview() {
     val from = LocalDate(2026, 10, 21)
@@ -64,8 +65,11 @@ private fun HistoryHolidayDetailPreview() {
                             )
                         )
                     ),
-                    firstDate = from,
-                    today = LocalDate(2026, 11, 15)
+                    firstDate = LocalDate(year = 2026, month = 11, day = 1),
+                    today = LocalDate(year = 2026, month = 11, day = 15),
+                    earlierTimeOff = mapOf(
+                        LocalDate(year = 2026, month = 10, day = 26) to AttendanceStatus.HOLIDAY
+                    )
                 ),
                 ready = true
             ),

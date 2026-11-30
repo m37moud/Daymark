@@ -132,6 +132,7 @@ class SetupService(
                 settings.update(
                     displayName = command.displayName,
                     resultNotificationsEnabled = command.resultNotificationsEnabled,
+                    resultFailureSoundEnabled = command.resultFailureSoundEnabled,
                     automaticAttemptLimit = command.automaticAttemptLimit
                 )
                 saveAttendancePeriod(command)
@@ -176,6 +177,7 @@ private fun encodeDraft(draft: SetupDraft): String = buildJsonObject {
     put("automaticEnabled", draft.automaticEnabled)
     put("automaticAttemptLimit", draft.automaticAttemptLimit)
     put("resultNotificationsEnabled", draft.resultNotificationsEnabled)
+    put(key = "resultFailureSoundEnabled", value = draft.resultFailureSoundEnabled)
     draft.attendanceClosingDay?.let { put("attendanceClosingDay", it) }
     put("vacationYearBasis", draft.vacationYearBasis.name)
     put("displayName", draft.displayName); put(
@@ -222,6 +224,9 @@ private fun decodeDraft(text: String): SetupDraft {
         automaticEnabled = json["automaticEnabled"]?.jsonPrimitive?.booleanOrNull ?: false,
         automaticAttemptLimit = json["automaticAttemptLimit"]?.jsonPrimitive?.intOrNull
             ?.takeIf { it in automaticAttemptLimits } ?: DEFAULT_AUTOMATIC_ATTEMPT_LIMIT,
-        resultNotificationsEnabled = json["resultNotificationsEnabled"]?.jsonPrimitive?.booleanOrNull ?: false
+        resultNotificationsEnabled = json["resultNotificationsEnabled"]?.jsonPrimitive?.booleanOrNull
+            ?: false,
+        resultFailureSoundEnabled = json["resultFailureSoundEnabled"]?.jsonPrimitive?.booleanOrNull
+            ?: false
     )
 }

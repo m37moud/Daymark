@@ -20,7 +20,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -43,6 +46,8 @@ import dev.daymark.models.attendance.TrackerCategory
 import dev.daymark.history.AttendancePeriodSettings
 import dev.daymark.presentation.component.AttendancePeriodEditor
 import dev.daymark.presentation.component.AttendancePeriodEditorState
+import dev.daymark.presentation.component.BackgroundLocationDisclosure
+import dev.daymark.presentation.component.ResultNotificationActions
 import dev.daymark.resources.attendance_period_vacation_work_only
 import dev.daymark.presentation.features.settings.component.SettingsPreferencesCard
 import dev.daymark.presentation.features.setup.component.OnboardingProgress
@@ -106,18 +111,27 @@ fun SetupScreen(
         }
     }
     val keyboard = LocalSoftwareKeyboardController.current
+    var showPlaceDisclosure by rememberSaveable(state.draft.step) { mutableStateOf(value = false) }
     val actions = SetupActions(
         updateDraft = viewModel::updateDraft,
         registerPlace = {
             keyboard?.hide()
-            viewModel.useCurrentLocation()
+            if (platform == HostPlatform.ANDROID && viewModel.needsPreciseLocationPermission()) {
+                showPlaceDisclosure = true
+            } else {
+                viewModel.useCurrentLocation()
+            }
         },
         openSettings = viewModel::openLocationSettings,
         setLanguage = viewModel::setLanguage,
         setTheme = viewModel::setTheme,
         setAutomaticCheck = viewModel::setAutomaticCheck,
         setResultNotifications = viewModel::setResultNotifications,
-        openNotificationSettings = viewModel::openResultNotificationSettings
+        resultNotificationActions = ResultNotificationActions(
+            setSound = viewModel::setResultFailureSound,
+            enableFailureChannel = viewModel::enableResultFailureChannel,
+            openSettings = viewModel::openResultNotificationSettings
+        )
     )
     val controls = OnboardingActions(
         advance = { keyboard?.hide(); viewModel.advance() },
@@ -151,6 +165,15 @@ fun SetupScreen(
                 }
             }
         }
+    }
+    if (state.draft.step == SetupStep.PLACE && showPlaceDisclosure) {
+        BackgroundLocationDisclosure(
+            onContinue = {
+                showPlaceDisclosure = false
+                viewModel.useCurrentLocation()
+            },
+            onDismiss = { showPlaceDisclosure = false }
+        )
     }
 }
 
@@ -239,7 +262,7 @@ fun SetupStepContent(
     onEdit: (SetupStep) -> Unit
 ) {
     when (step) {
-        SetupStep.WELCOME -> SetupWelcome()
+        SetupStep.WELCOME -> SetupWelcome(platform = platform)
 
         SetupStep.PREFERENCE -> SettingsPreferencesCard(
             languagePreference = state.preferences.language,

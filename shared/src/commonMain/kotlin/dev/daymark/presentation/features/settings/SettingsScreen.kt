@@ -43,10 +43,11 @@ import dev.daymark.presentation.features.settings.component.ReportActions
 import dev.daymark.presentation.features.settings.component.SettingsAnnualVacationCard
 import dev.daymark.presentation.features.settings.component.SettingsAttendancePeriodCard
 import dev.daymark.presentation.features.settings.component.SettingsPreferencesSection
+import dev.daymark.presentation.features.settings.component.SettingsPrivacyPolicyButton
 import dev.daymark.presentation.features.settings.component.SettingsProfileCard
 import dev.daymark.notifications.ResultNotificationChannel
+import dev.daymark.presentation.component.ResultNotificationActions
 import dev.daymark.presentation.features.settings.component.SettingsResultNotificationsCard
-import dev.daymark.presentation.features.settings.component.ResultNotificationActions
 import dev.daymark.presentation.features.settings.component.SettingsTrackingCard
 import dev.daymark.presentation.features.settings.component.SettingsWidgetsCard
 import dev.daymark.presentation.features.settings.component.WidgetSetupActions
@@ -231,6 +232,9 @@ fun SettingsContent(
                     )
                 }
             }
+        }
+        if (platform == HostPlatform.ANDROID) {
+            SettingsPrivacyPolicyButton(modifier = Modifier.fillMaxWidth())
         }
     }
 }

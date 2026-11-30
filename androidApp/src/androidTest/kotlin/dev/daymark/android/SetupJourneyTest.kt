@@ -46,6 +46,8 @@ import dev.daymark.location.LocationPermissionPort
 import dev.daymark.location.LocationResult
 import dev.daymark.models.attendance.RegisteredPlace
 import dev.daymark.reminders.ReminderPort
+import dev.daymark.settings.AppLanguage
+import dev.daymark.settings.DisplayFormats
 import dev.daymark.settings.LanguagePreference
 import dev.daymark.settings.ThemePreference
 import dev.daymark.widgets.WidgetSink
@@ -72,6 +74,10 @@ class SetupJourneyTest {
     }
     private var fontScale by mutableStateOf<Float?>(null)
     private var permitted = false
+    private var foregroundRequests = 0
+    private var grantForegroundOnRequest = false
+    private var backgroundRequests = 0
+    private var locationSettingsRequests = 0
     private var googleCalls = 0
     private var locationCalls = 0
     private var draftWriteGate: CompletableDeferred<Unit>? = null
@@ -82,9 +88,19 @@ class SetupJourneyTest {
     private var graph by mutableStateOf<AppGraph?>(null)
     private val permissions = object : LocationPermissionPort {
         override fun current() = LocationCapabilities(permitted, false, permitted, true)
-        override suspend fun requestForeground() = current()
-        override suspend fun requestBackground() = current()
-        override fun openSystemSettings() = Unit
+        override suspend fun requestForeground(): LocationCapabilities {
+            foregroundRequests++
+            if (grantForegroundOnRequest) permitted = true
+            return current()
+        }
+        override suspend fun requestBackground(): LocationCapabilities {
+            backgroundRequests++
+            return current()
+        }
+
+        override fun openSystemSettings() {
+            locationSettingsRequests++
+        }
     }
     private val location = object : LocationGateway {
         override suspend fun requestFix(budget: Duration): LocationResult {
@@ -237,6 +253,11 @@ class SetupJourneyTest {
     }
 
     private fun reviewSetup() {
+        enterAutomationStep()
+        nextTo("setup-start")
+    }
+
+    private fun enterAutomationStep() {
         permitted = true
         seedLanguage(LanguagePreference.EN)
         enterPlace()
@@ -245,7 +266,123 @@ class SetupJourneyTest {
             compose.onAllNodesWithTag("setup-place-ready").fetchSemanticsNodes().isNotEmpty()
         }
         nextTo("setup-grace")
-        nextTo("setup-start")
+        compose.onNodeWithTag("setup-next").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Automatic attendance check").fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+    }
+
+    @Test
+    fun place_registration_discloses_location_before_the_first_permission_request() {
+        seedLanguage(LanguagePreference.EN)
+        compose.runOnIdle { grantForegroundOnRequest = true }
+        enterPlace()
+        val register = compose.onNodeWithTag(testTag = "setup-register-place")
+        register.performScrollTo().performClick()
+        compose.onNodeWithTag(testTag = "background-location-disclosure").assertIsDisplayed()
+        compose.runOnIdle {
+            Assert.assertEquals(0, foregroundRequests)
+            Assert.assertEquals(0, locationCalls)
+        }
+        compose.onNodeWithTag(testTag = "background-location-dismiss").performClick()
+        compose.runOnIdle { Assert.assertEquals(0, foregroundRequests) }
+
+        register.performClick()
+        compose.onNodeWithTag(testTag = "background-location-confirm").performClick()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithTag(testTag = "setup-place-ready").fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        compose.runOnIdle {
+            Assert.assertEquals(1, foregroundRequests)
+            Assert.assertEquals(0, backgroundRequests)
+            Assert.assertEquals(1, locationCalls)
+        }
+    }
+
+    @Test
+    fun onboarding_discloses_background_location_before_request_and_recovery() {
+        enterAutomationStep()
+        val automation = compose.onNodeWithText("Automatic attendance check")
+        automation.performScrollTo().performClick()
+        compose.onNodeWithTag("background-location-disclosure").assertIsDisplayed()
+        compose.runOnIdle { Assert.assertEquals(0, backgroundRequests) }
+        compose.onNodeWithTag("background-location-dismiss").performClick()
+        automation.assertIsOff()
+        compose.runOnIdle { Assert.assertEquals(0, backgroundRequests) }
+
+        automation.performClick()
+        compose.onNodeWithTag("background-location-confirm").performClick()
+        val openSettings = compose.onNodeWithText("Open settings")
+        openSettings.performScrollTo().performClick()
+        compose.onNodeWithTag("background-location-disclosure").assertIsDisplayed()
+        compose.runOnIdle {
+            Assert.assertEquals(1, backgroundRequests)
+            Assert.assertEquals(0, locationSettingsRequests)
+        }
+        compose.onNodeWithTag("background-location-confirm").performClick()
+        compose.runOnIdle { Assert.assertEquals(1, locationSettingsRequests) }
+    }
+
+    @Test
+    fun settings_discloses_background_location_before_automation_permission() {
+        reviewSetup()
+        startTrackingAndOpenSettings()
+        compose.onNodeWithTag("settings-tracking-edit").performScrollTo().performClick()
+        compose.onNodeWithTag("settings-automation").performScrollTo().performClick()
+        compose.onNodeWithTag("background-location-disclosure").assertIsDisplayed()
+        compose.runOnIdle { Assert.assertEquals(0, backgroundRequests) }
+        compose.onNodeWithTag("background-location-confirm").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Automatic checking stays off", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Open settings").performScrollTo().performClick()
+        compose.onNodeWithTag("background-location-disclosure").assertIsDisplayed()
+        compose.runOnIdle {
+            Assert.assertEquals(1, backgroundRequests)
+            Assert.assertEquals(0, locationSettingsRequests)
+        }
+        compose.onNodeWithTag("background-location-confirm").performClick()
+        compose.runOnIdle { Assert.assertEquals(1, locationSettingsRequests) }
+    }
+
+    @Test
+    fun background_location_disclosure_actions_fit_in_both_languages_and_themes_at_large_text() {
+        enterAutomationStep()
+        compose.runOnIdle { fontScale = 2f }
+        val languageLabels = listOf(
+            Triple(
+                LanguagePreference.EN,
+                "Automatic attendance check",
+                "Background location"
+            ),
+            Triple(
+                LanguagePreference.AR,
+                "التحقق التلقائي من الحضور",
+                "الموقع في الخلفية"
+            )
+        )
+        for ((language, toggleLabel, disclosureTitle) in languageLabels) {
+            for (theme in listOf(ThemePreference.LIGHT, ThemePreference.DARK)) {
+                runBlocking { graph!!.settings.update(language = language, theme = theme) }
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithText(toggleLabel).fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.onNodeWithText(toggleLabel).performScrollTo().performClick()
+                compose.onNodeWithText(disclosureTitle).assertIsDisplayed()
+                compose.onNodeWithTag("background-location-confirm").assertIsDisplayed()
+                    .assertIsEnabled()
+                compose.onNodeWithTag("background-location-dismiss").assertIsDisplayed()
+                    .assertIsEnabled()
+                captureOnboardingScreenshot("background-location-${language.name}-${theme.name}")
+                compose.onNodeWithTag("background-location-details").performScrollTo()
+                    .assertIsDisplayed()
+                compose.onNodeWithTag("background-location-dismiss").performClick()
+            }
+        }
+        compose.runOnIdle { Assert.assertEquals(0, backgroundRequests) }
     }
 
     @Test
@@ -264,6 +401,7 @@ class SetupJourneyTest {
         nextTo("setup-place-name")
         compose.onNodeWithTag("setup-place-name").performScrollTo().performTextReplacement("المكتب")
         compose.onNodeWithTag("setup-register-place").performScrollTo().performClick()
+        compose.onNodeWithTag(testTag = "background-location-confirm").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("اسمح بالموقع الدقيق لتسجيل المكان.").fetchSemanticsNodes()
                 .isNotEmpty()
@@ -473,11 +611,7 @@ class SetupJourneyTest {
                         .assertHeightIsAtLeast(48.dp)
                     continue
                 }
-                val text = compose.onNodeWithText(label, useUnmergedTree = true)
-                text.assertIsDisplayed()
-                val layouts = mutableListOf<TextLayoutResult>()
-                text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                Assert.assertFalse(layouts.single().hasVisualOverflow)
+                assertOnboardingLabelFits(label = label)
             }
         }
     }
@@ -580,6 +714,7 @@ class SetupJourneyTest {
             .performSemanticsAction(SemanticsActions.SetProgress) { it(200f) }
         compose.runOnIdle { permitted = false }
         compose.onNodeWithTag("setup-register-place").performScrollTo().performClick()
+        compose.onNodeWithTag(testTag = "background-location-confirm").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("setup-error").fetchSemanticsNodes().isNotEmpty()
         }
@@ -609,6 +744,7 @@ class SetupJourneyTest {
         }
         compose.runOnIdle { shown = false }
         compose.waitForIdle()
+        compose.runOnIdle { hostViewModels.clear() }
         graph?.close()
         db.close()
         db = openAndroidDatabase(context, name)
@@ -713,14 +849,16 @@ class SetupJourneyTest {
         val arabicRadius =
             compose.onNodeWithTag("setup-radius")
                 .fetchSemanticsNode().config[SemanticsProperties.StateDescription]
-        Assert.assertTrue(arabicRadius.contains("١٠٠") && arabicRadius.contains("م"))
+        val radiusInArabicLocale = DisplayFormats.number(value = 100, language = AppLanguage.AR)
+        Assert.assertTrue(arabicRadius.contains(radiusInArabicLocale) && arabicRadius.contains("م"))
         nextTo("setup-grace")
         compose.onNodeWithTag("setup-grace").performScrollTo()
             .assertContentDescriptionEquals("مهلة السماح")
         val arabicGrace =
             compose.onNodeWithTag("setup-grace")
                 .fetchSemanticsNode().config[SemanticsProperties.StateDescription]
-        Assert.assertTrue(arabicGrace.contains("٥"))
+        val graceInArabicLocale = DisplayFormats.number(value = 5, language = AppLanguage.AR)
+        Assert.assertTrue(arabicGrace.contains(graceInArabicLocale))
         seedLanguage(LanguagePreference.EN)
         compose.onNodeWithTag("setup-grace").performScrollTo()
             .assertContentDescriptionEquals("Grace period")
@@ -748,6 +886,7 @@ class SetupJourneyTest {
         enterPlace()
         compose.runOnIdle { fontScale = 2f }
         compose.onNodeWithTag("setup-register-place").performScrollTo().performClick()
+        compose.onNodeWithTag(testTag = "background-location-confirm").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithText("اسمح بالموقع الدقيق لتسجيل المكان.").fetchSemanticsNodes()
                 .isNotEmpty()
@@ -795,22 +934,26 @@ class SetupJourneyTest {
                 compose.onNodeWithTag("setup-back").assertContentDescriptionEquals(backLabel)
                     .assertIsEnabled().assertHeightIsAtLeast(48.dp)
                 compose.onNodeWithTag("setup-start").assertIsEnabled().assertHeightIsAtLeast(48.dp)
-                val label = compose.onNodeWithText(startLabel, useUnmergedTree = true)
-                label.assertIsDisplayed()
-                val layouts = mutableListOf<TextLayoutResult>()
-                label.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                val layout = layouts.single()
-                val lastLine = layout.lineCount - 1
-                Assert.assertEquals(startLabel.length, layout.getLineEnd(lastLine))
-                Assert.assertFalse(layout.didOverflowHeight)
-                // Semantics can rebuild the paragraph at the constraint width even when the label wraps its text.
-                val widestLine = (0..lastLine).maxOf { line ->
-                    layout.getLineRight(line) - layout.getLineLeft(line)
-                }
-                Assert.assertTrue("$language $theme label clips horizontally", widestLine <= layout.size.width + 1f)
+                assertOnboardingLabelFits(label = startLabel)
                 captureOnboardingScreenshot("onboarding-review-${language.name}-${theme.name}")
             }
         }
+    }
+
+    private fun assertOnboardingLabelFits(label: String) {
+        val text = compose.onNodeWithText(label, useUnmergedTree = true)
+        text.assertIsDisplayed()
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val lastLine = layout.lineCount - 1
+        Assert.assertEquals(label.length, layout.getLineEnd(lastLine))
+        Assert.assertFalse(layout.didOverflowHeight)
+        // Semantics can rebuild the paragraph at the constraint width even when the label wraps its text.
+        val widestLine = (0..lastLine).maxOf { line ->
+            layout.getLineRight(line) - layout.getLineLeft(line)
+        }
+        Assert.assertTrue("$label clips horizontally", widestLine <= layout.size.width + 1f)
     }
 
     private fun captureOnboardingScreenshot(name: String) {

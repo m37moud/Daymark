@@ -29,6 +29,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -76,6 +77,10 @@ class SetupViewModelTest {
             vm.uiState.first { it.draftSaved && it.draft.automaticAttemptLimit == 3 }
             vm.setResultNotifications(true)
             vm.uiState.first { it.draftSaved && !it.interactionBusy }
+            vm.setResultFailureSound(enabled = true)
+            vm.uiState.first { it.draftSaved }
+            val savedDraft = assertIs<SetupDraftLoad.Loaded>(setup.observeDraft().first()).draft
+            assertTrue(savedDraft.resultFailureSoundEnabled)
             vm.advance()
             vm.uiState.first { it.draft.step == SetupStep.REVIEW && !it.interactionBusy }
             vm.edit(SetupStep.AUTOMATION)
@@ -83,6 +88,7 @@ class SetupViewModelTest {
             assertTrue(editing.draft.automaticEnabled)
             assertEquals(3, editing.draft.automaticAttemptLimit)
             assertEquals(true, editing.draft.resultNotificationsEnabled)
+            assertTrue(editing.draft.resultFailureSoundEnabled)
             vm.advance()
             vm.uiState.first { it.draft.step == SetupStep.REVIEW && !it.interactionBusy }
             vm.submit()
@@ -90,6 +96,7 @@ class SetupViewModelTest {
             assertFalse(requireNotNull(db.profileDao().tracker()).automaticEnabled)
             val saved = settings.observe().first()
             assertTrue(saved.resultNotificationsEnabled)
+            assertTrue(saved.resultFailureSoundEnabled)
             assertEquals(3, saved.automaticAttemptLimit)
         } finally {
             db.close()

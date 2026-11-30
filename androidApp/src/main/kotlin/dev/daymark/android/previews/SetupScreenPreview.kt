@@ -32,8 +32,8 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalTime
 
 
-@Preview(name = "Welcome light")
-@Preview(name = "Welcome narrow large text", widthDp = 320, fontScale = 2f)
+@Preview(name = "Android welcome with location notice")
+@Preview(name = "Android welcome with large text", widthDp = 320, fontScale = 2f)
 @Composable
 private fun SetupScreenPreview() {
     val state = SetupUiState(ready = true, preferencesReady = true)
@@ -144,7 +144,7 @@ private fun SetupActionsPreview(
     language: AppLanguage,
     draft: SetupDraft,
     issue: SetupIssue? = null,
-    notificationsAllowed: Boolean = true
+    notificationStatus: ResultNotificationStatus = ResultNotificationStatus(appAllowed = true)
 ) {
     val state = SetupUiState(
         ready = true, preferencesReady = true, draftSaved = true,
@@ -153,7 +153,7 @@ private fun SetupActionsPreview(
         automationCapabilities = LocationCapabilities(
             foregroundGranted = true, backgroundGranted = true, preciseGranted = true, servicesEnabled = true
         ),
-        resultNotificationStatus = ResultNotificationStatus(appAllowed = notificationsAllowed),
+        resultNotificationStatus = notificationStatus,
         preferences = AppSettings(
             language = if (language == AppLanguage.AR) LanguagePreference.AR else LanguagePreference.EN,
             theme = theme
@@ -248,17 +248,53 @@ private fun SetupAutomationLightPreview() {
     SetupActionsPreview(
         theme = ThemePreference.LIGHT,
         language = AppLanguage.EN,
-        draft = reviewPreviewDraft.copy(step = SetupStep.AUTOMATION, resultNotificationsEnabled = false)
+        draft = reviewPreviewDraft.copy(
+            step = SetupStep.AUTOMATION,
+            resultFailureSoundEnabled = true
+        )
     )
 }
 
-@Preview(name = "Automatic attendance setup dark Arabic RTL", locale = "ar", widthDp = 320, fontScale = 2f)
+@Preview(name = "Automation denied dark Arabic RTL", locale = "ar", widthDp = 320, fontScale = 2f)
 @Composable
 private fun SetupAutomationBlockedPreview() {
     SetupActionsPreview(
         theme = ThemePreference.DARK,
         language = AppLanguage.AR,
         draft = reviewPreviewDraft.copy(step = SetupStep.AUTOMATION),
-        notificationsAllowed = false
+        notificationStatus = ResultNotificationStatus(appAllowed = false)
+    )
+}
+
+@Preview(
+    name = "Automation failure sound dark Arabic RTL",
+    locale = "ar",
+    widthDp = 320,
+    fontScale = 2f
+)
+@Composable
+private fun SetupAutomationFailureSoundArabicPreview() {
+    SetupActionsPreview(
+        theme = ThemePreference.DARK,
+        language = AppLanguage.AR,
+        draft = reviewPreviewDraft.copy(
+            step = SetupStep.AUTOMATION,
+            resultFailureSoundEnabled = true
+        ),
+        notificationStatus = ResultNotificationStatus(
+            appAllowed = true,
+            failureChannelSilent = true
+        )
+    )
+}
+
+@Preview(name = "Automation legacy failure channel")
+@Composable
+private fun SetupAutomationLegacyChannelPreview() {
+    SetupActionsPreview(
+        theme = ThemePreference.LIGHT,
+        language = AppLanguage.EN,
+        draft = reviewPreviewDraft.copy(step = SetupStep.AUTOMATION),
+        notificationStatus = ResultNotificationStatus(appAllowed = true, legacyChannelOnly = true)
     )
 }

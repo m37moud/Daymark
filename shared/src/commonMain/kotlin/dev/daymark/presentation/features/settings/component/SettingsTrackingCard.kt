@@ -54,6 +54,8 @@ import compose.icons.fontawesomeicons.Solid
 import compose.icons.fontawesomeicons.solid.Clock
 import dev.daymark.app.HostPlatform
 import dev.daymark.presentation.component.AutomaticAttemptPicker
+import dev.daymark.presentation.component.BackgroundLocationAction
+import dev.daymark.presentation.component.BackgroundLocationDisclosure
 import dev.daymark.app.reducedMotionEnabled
 import dev.daymark.location.LocationCapabilities
 import dev.daymark.presentation.features.settings.SettingsActions
@@ -301,13 +303,22 @@ private fun TrackingControls(
     reducedMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
+    var pendingDisclosure by rememberSaveable { mutableStateOf<BackgroundLocationAction?>(value = null) }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(space = 16.dp)
     ) {
         LocationStatusSection(
             capabilities = state.capabilities,
-            onOpenSystemSettings = actions.openSystemSettings,
+            onOpenSystemSettings = {
+                if (platform == HostPlatform.ANDROID && (state.automaticEnabled || state.permissionDenied) &&
+                    state.capabilities?.backgroundGranted != true
+                ) {
+                    pendingDisclosure = BackgroundLocationAction.OPEN_SETTINGS
+                } else {
+                    actions.openSystemSettings()
+                }
+            },
             reducedMotion = reducedMotion
         )
         when (platform) {
@@ -315,7 +326,10 @@ private fun TrackingControls(
                 AndroidAutomationSection(
                     automaticEnabled = state.automaticEnabled,
                     busy = state.busy,
-                    onToggleAutomation = actions.setAutomation,
+                    onToggleAutomation = { enabled ->
+                        if (enabled) pendingDisclosure = BackgroundLocationAction.ENABLE_AUTOMATION
+                        else actions.setAutomation(false)
+                    },
                     reducedMotion = reducedMotion
                 )
                 if (state.automaticEnabled) {
@@ -335,6 +349,18 @@ private fun TrackingControls(
             }
             else -> Unit
         }
+    }
+    pendingDisclosure?.let { action ->
+        BackgroundLocationDisclosure(
+            onContinue = {
+                pendingDisclosure = null
+                when (action) {
+                    BackgroundLocationAction.ENABLE_AUTOMATION -> actions.setAutomation(true)
+                    BackgroundLocationAction.OPEN_SETTINGS -> actions.openSystemSettings()
+                }
+            },
+            onDismiss = { pendingDisclosure = null }
+        )
     }
 }
 

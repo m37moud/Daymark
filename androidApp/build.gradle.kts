@@ -47,18 +47,16 @@ android {
         applicationId = "dev.daymark.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
-//            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            optimization {
+                enable = true
+            }
+            proguardFiles("proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
         }
     }
@@ -94,5 +92,6 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test)
     androidTestImplementation(libs.work.testing)
     androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.espresso.core)
     androidTestImplementation(libs.test.ext.junit)
 }

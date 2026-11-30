@@ -96,12 +96,13 @@ class HistoryViewModel(
             .map { range ->
                 val elapsed = range.records.filter { it.plan.key.date <= range.today }
                 dev.daymark.models.attendance.HistoryMonth(
-                    range.records,
-                    elapsed.count { it.outcome.status == AttendanceStatus.PRESENT },
-                    elapsed.count { it.outcome.status == AttendanceStatus.LATE },
-                    elapsed.count { it.outcome.status == AttendanceStatus.ABSENT },
-                    range.earlierVacationDates,
-                    range.showsWorkMissions
+                    records = range.records,
+                    present = elapsed.count { it.outcome.status == AttendanceStatus.PRESENT },
+                    late = elapsed.count { it.outcome.status == AttendanceStatus.LATE },
+                    absent = elapsed.count { it.outcome.status == AttendanceStatus.ABSENT },
+                    earlierVacationDates = range.earlierVacationDates,
+                    showsWorkMissions = range.showsWorkMissions,
+                    earlierTimeOff = range.earlierTimeOff
                 )
             }
 

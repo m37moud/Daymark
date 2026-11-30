@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.daymark.history.HistoryMetric
 import dev.daymark.models.attendance.AttendanceStatus
 import dev.daymark.models.attendance.Correction
 import dev.daymark.presentation.features.history.component.HistoryCorrectionDialog
@@ -50,6 +51,7 @@ import dev.daymark.presentation.features.historydetail.component.HistoryDetailRo
 import dev.daymark.presentation.features.historydetail.component.HistoryRangeFilter
 import dev.daymark.resources.Res
 import dev.daymark.resources.edit_time_off
+import dev.daymark.resources.history_earlier_holiday
 import dev.daymark.resources.history_earlier_vacation
 import dev.daymark.resources.load_failed
 import dev.daymark.settings.DisplayFormats
@@ -178,7 +180,7 @@ fun HistoryDetailContent(
                     CircularProgressIndicator()
                 }
             }
-        } else if (state.records.isEmpty() && state.earlierVacationDates.isEmpty() && !state.storageError) {
+        } else if (state.records.isEmpty() && state.earlierTimeOffDates.isEmpty() && !state.storageError) {
             item {
                 HistoryEmptyState()
             }
@@ -202,8 +204,13 @@ fun HistoryDetailContent(
                     modifier = Modifier.animateItem()
                 )
             }
-            items(state.earlierVacationDates, key = { it.toString() }) { date ->
-                EarlierVacationRow(date, appLanguage, actions.timeOff)
+            items(items = state.earlierTimeOffDates, key = { it.toString() }) { date ->
+                EarlierTimeOffRow(
+                    date = date,
+                    metric = state.metric,
+                    language = appLanguage,
+                    onEdit = actions.timeOff
+                )
             }
         }
     }
@@ -235,12 +242,27 @@ fun HistoryDetailContent(
 }
 
 @Composable
-private fun EarlierVacationRow(date: LocalDate, language: AppLanguage, onEdit: (LocalDate) -> Unit) {
-    Card(Modifier.fillMaxWidth().testTag("history-earlier-vacation-$date")) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(DisplayFormats.date(date, language), style = MaterialTheme.typography.titleSmall)
-            Text(str(Res.string.history_earlier_vacation), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = { onEdit(date) }) { Text(str(Res.string.edit_time_off)) }
+private fun EarlierTimeOffRow(
+    date: LocalDate,
+    metric: HistoryMetric,
+    language: AppLanguage,
+    onEdit: (LocalDate) -> Unit
+) {
+    val isHoliday = metric == HistoryMetric.HOLIDAY
+    val label =
+        if (isHoliday) Res.string.history_earlier_holiday else Res.string.history_earlier_vacation
+    val kind = if (isHoliday) "holiday" else "vacation"
+    Card(modifier = Modifier.fillMaxWidth().testTag(tag = "history-earlier-$kind-$date")) {
+        Column(
+            modifier = Modifier.padding(all = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(space = 4.dp)
+        ) {
+            Text(
+                text = DisplayFormats.date(date = date, language = language),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(text = str(resource = label), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { onEdit(date) }) { Text(text = str(resource = Res.string.edit_time_off)) }
         }
     }
 }

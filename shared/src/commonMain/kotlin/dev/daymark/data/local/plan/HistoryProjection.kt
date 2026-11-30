@@ -42,16 +42,27 @@ internal fun PlanningStore.historyRecord(plan: DayPlan): HistoryRecord {
     return HistoryRecord(plan, evidence, outcome, missionNote)
 }
 
-internal fun PlanningStore.earlierVacationDates(from: LocalDate, through: LocalDate): List<LocalDate> {
-    if (from >= firstDate) return emptyList()
-    val end = minOf(through, today, firstDate.plus(-1, DateTimeUnit.DAY))
-    return entries.asSequence()
-        .filter { it.kind == TimeOffKind.VACATION && it.through >= from && it.from <= end }
-        .flatMap { dates(maxOf(from, it.from), minOf(end, it.through)) }
-        .distinct()
-        .filter { timeOffOn(entries, it) == TimeOffKind.VACATION }
+internal fun PlanningStore.earlierVacationDates(
+    from: LocalDate,
+    through: LocalDate
+): List<LocalDate> =
+    earlierTimeOffDates(from = from, through = through, kind = TimeOffKind.VACATION)
         .sorted()
         .toList()
+
+internal fun PlanningStore.earlierTimeOffDates(
+    from: LocalDate,
+    through: LocalDate,
+    kind: TimeOffKind
+): Sequence<LocalDate> {
+    if (from >= firstDate) return emptySequence()
+    // Earlier time off has no historical schedule to apply. Resolve only saved overlays.
+    val end = minOf(through, today, firstDate.plus(-1, DateTimeUnit.DAY))
+    return entries.asSequence()
+        .filter { it.kind == kind && it.through >= from && it.from <= end }
+        .flatMap { dates(maxOf(from, it.from), minOf(end, it.through)) }
+        .distinct()
+        .filter { timeOffOn(entries = entries, date = it) == kind }
 }
 
 internal fun PlanningStore.nextHistoryBoundary(records: List<HistoryRecord>): Instant {

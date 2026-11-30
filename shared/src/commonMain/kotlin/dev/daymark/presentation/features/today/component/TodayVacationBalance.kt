@@ -53,6 +53,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -231,8 +233,13 @@ private fun VacationBalanceMiniGauge(
     colors: VacationProgressColors,
     modifier: Modifier = Modifier
 ) {
+    val remainingLabel = str(resource = Res.string.vacation_balance_remaining)
+    val remainingValue =
+        isolated(DisplayFormats.number(value = remaining, language = LocalAppLanguage.current))
     Box(
-        modifier = modifier.size(GAUGE_SIZE),
+        modifier = modifier.size(GAUGE_SIZE).clearAndSetSemantics {
+            contentDescription = "$remainingLabel $remainingValue"
+        },
         contentAlignment = Alignment.Center
     ) {
         VacationProgressArc(

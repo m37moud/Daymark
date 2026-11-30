@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import dev.daymark.models.attendance.RegisteredPlace
 import dev.daymark.models.setup.SetupDraft
 import dev.daymark.presentation.component.RegisteredPlacePreview
+import dev.daymark.presentation.component.ResultNotificationActions
 import dev.daymark.presentation.component.ValueSliderControl
 import dev.daymark.presentation.component.ValueSliderState
 import dev.daymark.presentation.component.isLocationIssue
@@ -59,7 +60,7 @@ data class SetupActions(
     val setTheme: (ThemePreference) -> Unit,
     val setAutomaticCheck: (Boolean) -> Unit = {},
     val setResultNotifications: (Boolean) -> Unit = {},
-    val openNotificationSettings: () -> Unit = {}
+    val resultNotificationActions: ResultNotificationActions = ResultNotificationActions()
 )
 
 @Composable

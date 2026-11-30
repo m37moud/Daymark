@@ -68,7 +68,7 @@ class LocaleMatrixJourneyTest {
                             .outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     }
                     val editRoutine =
-                        if (language == LanguagePreference.AR) "تعديل الجدول والمكان" else "Edit Routine and place"
+                        if (language == LanguagePreference.AR) "تعديل جدولك الأسبوعي" else "Edit Your weekly schedule"
                     compose.onNodeWithTag("settings-routine-edit").performScrollTo()
                         .assertContentDescriptionEquals(editRoutine).performClick()
                     compose.onNodeWithTag("plan-zone").performScrollTo().assertIsDisplayed()
@@ -105,8 +105,14 @@ class LocaleMatrixJourneyTest {
                     for (tag in listOf("today-place", "today-month-counts", "today-week", "today-report-state"))
                         compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
                     compose.onNodeWithTag("today-vacation-balance").performScrollTo().assertIsDisplayed()
-                    compose.onNodeWithText(if (language == LanguagePreference.AR) "المتبقي" else "Remaining")
-                        .assertIsDisplayed()
+                    val arabic = language == LanguagePreference.AR
+                    val remainingLabel = if (arabic) "المتبقي" else "Remaining"
+                    val remainingValue = DisplayFormats.number(
+                        value = 10,
+                        language = if (arabic) AppLanguage.AR else AppLanguage.EN
+                    )
+                    compose.onNodeWithContentDescription("$remainingLabel ${isolated(remainingValue)}")
+                        .performScrollTo().assertIsDisplayed()
                     if (!corrected) {
                         val balanceScreenshot = compose.onRoot().captureToImage().asAndroidBitmap()
                         File(context.getExternalFilesDir(null), "attendance-balance-${language.name}-${theme.name}.png")

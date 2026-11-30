@@ -44,7 +44,7 @@ fun evaluateDay(
         null
     )
     if (off == TimeOffKind.VACATION) return DayOutcome(
-        if (plan.category == TrackerCategory.WORK) AttendanceStatus.VACATION else AttendanceStatus.DAY_OFF,
+        plan.category.vacationStatus,
         AttendanceSource.MANUAL_TIME_OFF, null, off
     )
     if (evidence != null) {
@@ -68,6 +68,9 @@ fun evaluateDay(
     }
     return DayOutcome(status, AttendanceSource.NONE, null, null)
 }
+
+internal val TrackerCategory.vacationStatus: AttendanceStatus
+    get() = if (this == TrackerCategory.WORK) AttendanceStatus.VACATION else AttendanceStatus.DAY_OFF
 
 fun classifyFix(plan: DayPlan, fix: LocationResult.Fix, mode: CheckMode, now: Instant): FixVerdict {
     fun reject(reason: CheckRejection) = FixVerdict.Rejected(reason)

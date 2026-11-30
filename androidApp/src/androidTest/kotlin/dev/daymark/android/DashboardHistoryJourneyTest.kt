@@ -24,6 +24,97 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DashboardHistoryJourneyTest {
     @get:Rule val compose=createComposeRule()
+
+    @Test
+    fun history_calendar_marks_saved_time_off_before_tracking() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val name = "earlier-calendar-${UUID.randomUUID()}.db"
+        val fixture = AttendanceTestApp(context = context, name = name)
+        val vacation = LocalDate(year = 2026, month = 10, day = 25)
+        val holiday = LocalDate(year = 2026, month = 10, day = 26)
+        var shown by mutableStateOf(true)
+        try {
+            runBlocking {
+                fixture.graph.settings.update(language = LanguagePreference.EN)
+                val timeOff = fixture.graph.repository.timeOff
+                for (command in listOf(
+                    TimeOffCommand.Add(
+                        kind = TimeOffKind.VACATION,
+                        from = vacation,
+                        through = holiday
+                    ),
+                    TimeOffCommand.Add(
+                        kind = TimeOffKind.HOLIDAY,
+                        from = holiday,
+                        through = holiday
+                    )
+                )) {
+                    Assert.assertEquals(
+                        PlanMutationResult.Applied,
+                        timeOff.apply(
+                            command = command,
+                            review = timeOff.preview(command = command).reviewToken
+                        )
+                    )
+                }
+            }
+            compose.setContent { if (shown) App(graph = fixture.graph) }
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithTag(testTag = "nav-history").fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithTag(testTag = "metric-HOLIDAY")
+                .performScrollTo().assertTextContains(value = "1")
+            compose.onNodeWithTag(testTag = "nav-history").performClick()
+            compose.onNodeWithTag(testTag = "history-root")
+                .performScrollToNode(matcher = hasTestTag(testTag = "metric-HOLIDAY"))
+            compose.onNodeWithTag(testTag = "metric-HOLIDAY")
+                .assertTextContains(value = "1").performClick()
+            val holidayRow = hasTestTag(testTag = "history-earlier-holiday-$holiday")
+            compose.waitUntil(timeoutMillis = 10_000) {
+                runCatching {
+                    compose.onNodeWithTag(testTag = "history-detail-root")
+                        .performScrollToNode(matcher = holidayRow)
+                }.isSuccess
+            }
+            compose.onNodeWithText(text = "Holiday before tracking began").assertIsDisplayed()
+            compose.onNodeWithTag(testTag = "history-detail-root")
+                .performScrollToNode(matcher = hasText(text = "Back"))
+            compose.onNodeWithText(text = "Back").performClick()
+            compose.onNodeWithTag(testTag = "history-root")
+                .performScrollToNode(matcher = hasTestTag(testTag = "history-calendar"))
+
+            for ((date, label) in listOf(
+                vacation to "Vacation",
+                holiday to "Holiday",
+                LocalDate(year = 2026, month = 10, day = 24) to "Not tracked"
+            )) {
+                val description =
+                    "${DisplayFormats.date(date = date, language = AppLanguage.EN)}: $label"
+                compose.onNodeWithContentDescription(label = description).assertExists()
+            }
+            compose.onNode(
+                matcher = hasClickAction() and hasAnyAncestor(hasTestTag(testTag = "calendar-date-$holiday")),
+                useUnmergedTree = true
+            ).performScrollTo().performClick()
+            compose.onNodeWithText(text = "Holiday").assertExists()
+            compose.onNodeWithTag(testTag = "history-root")
+                .performScrollToNode(matcher = hasText(text = "Edit time off in Plan"))
+            compose.onNodeWithText(text = "Edit time off in Plan").assertIsDisplayed().performClick()
+            compose.waitUntil(timeoutMillis = 10_000) {
+                compose.onAllNodesWithTag(testTag = "time-off-remove").fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithTag(testTag = "time-off-remove").assertIsDisplayed()
+        } finally {
+            compose.runOnIdle { shown = false }
+            compose.waitForIdle()
+            fixture.graph.reporting.close()
+            fixture.db.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test
     fun leave_metric_opens_saved_vacation_before_tracking() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -52,7 +52,7 @@ class DepartureOverridesTest {
             }
         }
         compose.onNodeWithText("Monday").assertDoesNotExist()
-        compose.onNodeWithText("Add day to override").performClick()
+        compose.onNodeWithContentDescription("Add day to override").performClick()
         compose.onNodeWithText("Monday").performClick()
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Monday").assertIsDisplayed()

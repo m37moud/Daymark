@@ -5,7 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.SoftwareKeyboardController
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -54,12 +57,14 @@ class AttendancePeriodJourneyTest {
         val name = "attendance-period-${UUID.randomUUID()}.db"
         val fixture = AttendanceTestApp(context, name)
         var shown by mutableStateOf(true)
+        var keyboard: SoftwareKeyboardController? = null
         try {
             runBlocking {
                 fixture.graph.settings.update(language = LanguagePreference.AR, theme = ThemePreference.DARK)
             }
             compose.setContent {
                 val density = LocalDensity.current
+                keyboard = LocalSoftwareKeyboardController.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, 2f)) {
                     if (shown) App(fixture.graph)
                 }
@@ -120,7 +125,9 @@ class AttendancePeriodJourneyTest {
             ).performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag("settings-annual-vacation-edit").performScrollTo().performClick()
             compose.onNodeWithTag("settings-annual-vacation-allowance").performScrollTo().performTextReplacement("٢٢")
-            compose.onNodeWithTag("settings-annual-vacation-save").performScrollTo().performClick()
+            compose.runOnIdle { keyboard?.hide() }
+            compose.onNodeWithTag("settings-annual-vacation-save").performScrollTo()
+                .assertIsEnabled().performClick()
             compose.waitUntil(10_000) {
                 compose.onAllNodesWithTag("settings-annual-vacation-save").fetchSemanticsNodes().isEmpty()
             }

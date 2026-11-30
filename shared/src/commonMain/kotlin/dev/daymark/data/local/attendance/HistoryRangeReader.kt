@@ -1,12 +1,17 @@
 package dev.daymark.data.local.attendance
 
+import dev.daymark.attendance.vacationStatus
 import dev.daymark.data.local.DatabaseTransactions
 import dev.daymark.data.local.plan.PlanningSnapshotReader
+import dev.daymark.data.local.plan.PlanningStore
+import dev.daymark.data.local.plan.earlierTimeOffDates
 import dev.daymark.data.local.plan.earlierVacationDates
 import dev.daymark.data.local.plan.historyRecords
 import dev.daymark.data.local.plan.nextHistoryBoundary
 import dev.daymark.history.HistoryRange
+import dev.daymark.models.attendance.AttendanceStatus
 import dev.daymark.models.attendance.TrackerCategory
+import dev.daymark.plan.TimeOffKind
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -47,20 +52,35 @@ internal class HistoryRangeReader(
                 break
             }
             val records = snapshot.historyRecords(from = from, through = through)
+            val earlierVacation = snapshot.earlierVacationDates(from = from, through = through)
             emit(
                 HistoryRange(
                     records = records,
                     firstDate = snapshot.firstDate,
                     today = snapshot.today,
-                    earlierVacationDates = snapshot.earlierVacationDates(
+                    earlierVacationDates = earlierVacation,
+                    category = TrackerCategory.valueOf(value = snapshot.active.category),
+                    earlierTimeOff = snapshot.earlierTimeOff(
                         from = from,
-                        through = through
-                    ),
-                    category = TrackerCategory.valueOf(snapshot.active.category)
+                        through = through,
+                        vacationDates = earlierVacation
+                    )
                 )
             )
             val next = snapshot.nextHistoryBoundary(records = records)
             delay((next - clock.now()).coerceAtLeast(1.milliseconds))
         }
+    }
+}
+
+private fun PlanningStore.earlierTimeOff(
+    from: LocalDate,
+    through: LocalDate,
+    vacationDates: List<LocalDate>
+): Map<LocalDate, AttendanceStatus> = buildMap {
+    val vacationStatus = TrackerCategory.valueOf(value = versions.first().category).vacationStatus
+    for (date in vacationDates) put(key = date, value = vacationStatus)
+    for (date in earlierTimeOffDates(from = from, through = through, kind = TimeOffKind.HOLIDAY)) {
+        put(key = date, value = AttendanceStatus.HOLIDAY)
     }
 }

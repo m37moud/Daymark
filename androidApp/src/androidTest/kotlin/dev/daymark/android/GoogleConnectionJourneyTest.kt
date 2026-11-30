@@ -49,7 +49,7 @@ class GoogleConnectionJourneyTest {
             compose.onNodeWithTag("delete-local-data").performScrollTo().performClick()
             compose.onNodeWithTag("report-confirm-action").performClick()
             compose.waitUntil(10_000) {
-                compose.onAllNodesWithTag("setup-name").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("Welcome to Daymark").fetchSemanticsNodes().isNotEmpty()
             }
             Assert.assertNull(runBlocking { fixture.db.profileDao().tracker() })
         } finally {

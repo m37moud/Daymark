@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How Daymark for Android uses location, attendance records, and optional Google Sheets reporting.">
+  <title>Daymark Privacy Policy</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0;
+      background: #f7faf6;
+      color: #1c3227;
+      font: 1rem/1.7 system-ui, sans-serif;
+    }
+    main { max-inline-size: 46rem; margin-inline: auto; padding: 2rem 1.25rem 3rem; }
+    h1, h2 { line-height: 1.3; }
+    h1 { font-size: 2rem; }
+    h2 { margin-block-start: 1.75rem; font-size: 1.25rem; }
+    a { color: #16583b; text-underline-offset: 0.18em; overflow-wrap: anywhere; }
+    nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+    nav a { display: inline-flex; align-items: center; min-block-size: 44px; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    #ar { margin-block-start: 3rem; padding-block-start: 1rem; border-block-start: 1px solid; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #14251d; color: #f0f6ec; }
+      a { color: #c6e998; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="Language / اللغة">
+      <a href="#en" lang="en">English</a>
+      <a href="#ar" lang="ar" dir="rtl">العربية</a>
+    </nav>
+
+    <article id="en" lang="en" aria-labelledby="title-en">
+      <h1 id="title-en">Daymark Privacy Policy</h1>
+      <p>This policy applies to Daymark for Android. You can use Daymark to track your personal attendance without creating a Daymark account. Attendance works offline. Google Sheets reporting is optional.</p>
+
+      <h2>What Daymark stores on your device</h2>
+      <p>Daymark stores the information you enter and the records it creates for you. This includes your profile, registered place and its coordinates, attendance time zone, schedule, check-in times and results, corrections, notes, time off, and app settings. Daymark uses these records to show your attendance, apply your schedule, and display your history.</p>
+
+      <h2>How Daymark uses location</h2>
+      <p>With your permission, Daymark uses precise location to register your place and to check whether you are within the allowed distance when you start a check from the app or its widget. Daymark keeps the coordinates of your registered place. For an attendance check, it uses the location fix to decide the result, then discards the raw check coordinates. Reports may include the result and time of a check, without the raw check coordinates.</p>
+      <p>If you enable automatic attendance checks and grant background location access, Daymark may use precise location around your scheduled arrival, even when the app is closed or not in use. It uses that location to check whether you are at your registered place. You can turn off automatic checks in Daymark or change location permissions in Android Settings. With foreground location permission, you can still start checks from the app when automatic checks are off.</p>
+
+      <h2>Online maps and address lookup</h2>
+      <p>Daymark uses Android Geocoder to look up the address of your registered attendance place. Depending on your device, Android Geocoder may send the coordinates of that place to its geocoding provider over the internet to return an address for display in Daymark.</p>
+      <p>When Daymark displays the registered-place map online, it requests map tiles from OpenFreeMap. The requests can reveal the area being viewed and expose your IP address to the map service. Daymark keeps the registered-place marker on your device. See the <a href="https://openfreemap.org/privacy/">OpenFreeMap Privacy Policy</a> for how the service handles requests and logs.</p>
+
+      <h2>Optional Google Sheets reporting</h2>
+      <p>If you connect Google, Daymark requests permission to manage the report file it uses in your Google Drive. Daymark sends report data to Google to create and update your spreadsheet. This can include your display name, attendance dates, times and results, schedule, time zone, time off, notes you add, and IDs Daymark assigns to records. Sync can run in the background while Google is connected and the device is online. Google stores the spreadsheet in the account you connect, and people you share it with may see its contents.</p>
+      <p>Daymark reads your Google Drive account identifier and the report spreadsheet’s identifier and metadata to verify the account, locate the spreadsheet, and check its structure for sync. It also reads the report cells it manages to check them against your local records. Daymark stores the account and spreadsheet identifiers on your device as part of the report connection.</p>
+      <p>Daymark uses information received from Google Workspace APIs to support reporting, in accordance with the <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">Google Workspace user data policy</a>, including its Limited Use requirements. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> for how Google handles data.</p>
+
+      <h2>Retention, deletion, and security</h2>
+      <p>Daymark keeps your local records until you delete them. To erase them, open Daymark Settings, select <strong>Delete local data</strong>, and confirm. This clears your local profile, records, settings, and widget data and stops scheduled work. Uninstalling the app also removes its local records. Daymark excludes its private app data from Android backup and device transfer.</p>
+      <p>You can disconnect Google in Daymark or revoke Daymark’s access in your Google Account. Existing spreadsheets stay in Google Drive after disconnection or local deletion. You can delete them directly in Google Drive.</p>
+      <p>Daymark uses private app storage for local records and encrypted connections to Google and the map provider. Daymark does not sell your data or use it for advertising.</p>
+
+      <h2>Contact</h2>
+      <p>For questions about Daymark’s privacy practices or requests about your data, email <a href="mailto:m37moud00@gmail.com">m37moud00@gmail.com</a>.</p>
+    </article>
+
+    <article id="ar" lang="ar" dir="rtl" aria-labelledby="title-ar">
+      <h1 id="title-ar">سياسة خصوصية Daymark</h1>
+      <p>تنطبق هذه السياسة على تطبيق Daymark لنظام Android. يمكنك استخدام التطبيق لمتابعة حضورك الشخصي دون إنشاء حساب في Daymark. تعمل متابعة الحضور دون اتصال بالإنترنت، وإعداد التقارير في جداول بيانات Google اختياري.</p>
+
+      <h2>ما يحفظه Daymark على جهازك</h2>
+      <p>يحفظ Daymark المعلومات التي تدخلها والسجلات التي ينشئها لك. ويشمل ذلك ملفك الشخصي، ومكانك المسجّل وإحداثياته، والمنطقة الزمنية للحضور، والجدول، وأوقات التحقق من الحضور ونتائجه، والتصحيحات، والملاحظات، والإجازات، وإعدادات التطبيق. يستخدم Daymark هذه السجلات لعرض حضورك وتطبيق جدولك وعرض سجلّك.</p>
+
+      <h2>كيف يستخدم Daymark موقعك</h2>
+      <p>بعد منح الإذن، يستخدم Daymark موقعك الدقيق لتسجيل مكانك، وللتحقق من وجودك ضمن المسافة المسموح بها عند بدء التحقق من التطبيق أو من أداته المصغّرة. يحتفظ Daymark بإحداثيات المكان المسجّل. وعند التحقق من الحضور، يستخدم قراءة الموقع لتحديد النتيجة ثم يتخلّص من الإحداثيات الخام لتلك القراءة. قد تتضمن التقارير نتيجة التحقق ووقته دون الإحداثيات الخام.</p>
+      <p>إذا فعّلت التحقق التلقائي من الحضور ومنحت إذن الوصول إلى الموقع في الخلفية، فقد يستخدم Daymark موقعك الدقيق قرب موعد وصولك المحدد في الجدول، حتى عندما يكون التطبيق مغلقًا أو لا تستخدمه. ويستخدم الموقع للتحقق من وجودك في مكانك المسجّل. يمكنك إيقاف التحقق التلقائي في Daymark أو تغيير أذونات الموقع في إعدادات Android. ومع إذن الوصول إلى الموقع أثناء استخدام التطبيق، يمكنك بدء التحقق يدويًا من التطبيق عند إيقاف التحقق التلقائي.</p>
+
+      <h2>الخرائط عبر الإنترنت والبحث عن العنوان</h2>
+      <p>يستخدم Daymark خدمة تحديد العناوين في Android ‏(Android Geocoder) للبحث عن عنوان مكان الحضور المسجّل. حسب جهازك، قد ترسل الخدمة إحداثيات ذلك المكان عبر الإنترنت إلى مزوّد تحديد العناوين لإرجاع عنوان يعرضه Daymark.</p>
+      <p>عندما يعرض Daymark خريطة المكان المسجّل عبر الإنترنت، يطلب أجزاء الخريطة من OpenFreeMap. وقد تكشف هذه الطلبات المنطقة المعروضة وتتيح لخدمة الخرائط معرفة عنوان بروتوكول الإنترنت الخاص بك. تبقى علامة المكان المسجّل على جهازك. راجع <a href="https://openfreemap.org/privacy/">سياسة خصوصية OpenFreeMap</a> للاطلاع على طريقة تعامل الخدمة مع الطلبات والسجلات.</p>
+
+      <h2>التقارير الاختيارية في جداول بيانات Google</h2>
+      <p>إذا ربطت حسابك في Google، يطلب Daymark إذنًا لإدارة ملف التقرير الذي يستخدمه في Google Drive. ويرسل بيانات التقرير إلى Google لإنشاء جدول البيانات وتحديثه. وقد تشمل البيانات اسم العرض، وتواريخ الحضور وأوقاته ونتائجه، والجدول، والمنطقة الزمنية، والإجازات، والملاحظات التي تضيفها، والمعرّفات التي يمنحها Daymark للسجلات. يمكن أن تتم المزامنة في الخلفية ما دام حساب Google مرتبطًا والجهاز متصلًا بالإنترنت. تحفظ Google الجدول في الحساب الذي تربطه، ويمكن للأشخاص الذين تشارك الجدول معهم الاطلاع على محتواه.</p>
+      <p>يقرأ Daymark معرّف حسابك في Google Drive ومعرّف جدول بيانات التقرير وبياناته الوصفية للتحقق من الحساب والعثور على الجدول وفحص بنيته للمزامنة. ويقرأ أيضًا خلايا التقرير التي يديرها لمقارنتها بسجلاتك المحلية. ويحفظ معرّفَي الحساب والجدول على جهازك ضمن بيانات ربط التقرير.</p>
+      <p>يستخدم Daymark المعلومات الواردة من واجهات Google Workspace لدعم إعداد التقارير وفقًا <a href="https://developers.google.com/workspace/workspace-api-user-data-developer-policy">لسياسة بيانات مستخدمي Google Workspace</a>، بما في ذلك متطلبات الاستخدام المحدود. راجع <a href="https://policies.google.com/privacy?hl=ar">سياسة خصوصية Google</a> لمعرفة طريقة تعامل Google مع البيانات.</p>
+
+      <h2>الاحتفاظ بالبيانات وحذفها وحمايتها</h2>
+      <p>يحتفظ Daymark بسجلاتك على الجهاز إلى أن تحذفها. لحذفها، افتح إعدادات Daymark واختر <strong>حذف البيانات المحلية</strong> ثم أكّد الحذف. يؤدي ذلك إلى حذف ملفك الشخصي المحلي والسجلات والإعدادات وبيانات الأداة المصغّرة وإيقاف المهام المجدولة. تؤدي إزالة التطبيق أيضًا إلى حذف سجلاته المحلية. يستثني Daymark بيانات التطبيق الخاصة من النسخ الاحتياطي في Android ومن النقل بين الأجهزة.</p>
+      <p>يمكنك فصل حساب Google في Daymark أو إلغاء وصول Daymark من إعدادات حساب Google. تبقى جداول البيانات الحالية في Google Drive بعد فصل الحساب أو حذف البيانات المحلية. يمكنك حذفها مباشرةً من Google Drive.</p>
+      <p>يستخدم Daymark مساحة تخزين خاصة بالتطبيق لحفظ السجلات المحلية واتصالات مشفّرة مع Google ومزوّد الخرائط. لا يبيع Daymark بياناتك ولا يستخدمها للإعلانات.</p>
+
+      <h2>التواصل</h2>
+      <p>للاستفسار عن خصوصية Daymark أو لتقديم طلب يتعلق ببياناتك، راسلنا على <a href="mailto:m37moud00@gmail.com" dir="ltr">m37moud00@gmail.com</a>.</p>
+    </article>
+  </main>
+</body>
+</html>

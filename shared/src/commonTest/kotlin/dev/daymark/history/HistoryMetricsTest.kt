@@ -97,6 +97,31 @@ class HistoryMetricsTest {
     }
 
     @Test
+    fun holiday_details_count_saved_holidays_before_tracking() {
+        val start = LocalDate(year = 2026, month = 10, day = 27)
+        val earlierHoliday = LocalDate(year = 2026, month = 10, day = 25)
+        val earlierVacation = LocalDate(year = 2026, month = 10, day = 26)
+        val state = HistoryDetailUiState(
+            metric = HistoryMetric.HOLIDAY,
+            from = earlierHoliday,
+            through = start,
+            range = HistoryRange(
+                records = listOf(record(status = AttendanceStatus.HOLIDAY, today = start)),
+                firstDate = start,
+                today = start,
+                earlierVacationDates = listOf(earlierVacation),
+                earlierTimeOff = mapOf(
+                    earlierHoliday to AttendanceStatus.HOLIDAY,
+                    earlierVacation to AttendanceStatus.VACATION
+                )
+            )
+        )
+        assertEquals(2, state.metrics.holidays)
+        assertEquals(1, state.metrics.leaveRest)
+        assertEquals(listOf(earlierHoliday), state.earlierTimeOffDates)
+    }
+
+    @Test
     fun registered_leave_counts_for_all_categories_but_weekly_rest_and_holidays_do_not() {
         val today = LocalDate(2026, 10, 27)
         for (category in TrackerCategory.entries) {

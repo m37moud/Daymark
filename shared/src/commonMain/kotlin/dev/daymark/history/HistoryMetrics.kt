@@ -33,7 +33,8 @@ data class HistoryRange(
     val firstDate: LocalDate?,
     val today: LocalDate,
     val earlierVacationDates: List<LocalDate> = emptyList(),
-    val category: TrackerCategory? = null
+    val category: TrackerCategory? = null,
+    val earlierTimeOff: Map<LocalDate, AttendanceStatus> = emptyMap()
 ) {
     val showsWorkMissions: Boolean
         get() = category == TrackerCategory.WORK || records.any {
@@ -60,7 +61,8 @@ fun HistoryRecord.lateDuration(): Duration =
 fun historyMetrics(
     records: List<HistoryRecord>,
     today: LocalDate,
-    earlierVacationDates: List<LocalDate> = emptyList()
+    earlierVacationDates: List<LocalDate> = emptyList(),
+    earlierHolidayCount: Int = 0
 ): HistoryMetrics {
     val elapsed = records.filter { it.plan.key.date <= today }
     return HistoryMetrics(
@@ -68,7 +70,7 @@ fun historyMetrics(
         late = elapsed.count(HistoryMetric.LATE::includes),
         absent = elapsed.count(HistoryMetric.ABSENT::includes),
         leaveRest = elapsed.count(HistoryMetric.LEAVE_REST::includes) + earlierVacationDates.size,
-        holidays = elapsed.count(HistoryMetric.HOLIDAY::includes),
+        holidays = elapsed.count(HistoryMetric.HOLIDAY::includes) + earlierHolidayCount,
         workMissions = elapsed.count(HistoryMetric.WORK_MISSION::includes),
         hasNonWorkDays = records.any { it.plan.category != TrackerCategory.WORK },
         lateDuration = elapsed.fold(Duration.ZERO) { total, record -> total + record.lateDuration() }

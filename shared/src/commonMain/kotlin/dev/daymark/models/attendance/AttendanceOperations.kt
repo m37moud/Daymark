@@ -21,7 +21,8 @@ data class HistoryMonth(
     val late: Int,
     val absent: Int,
     val earlierVacationDates: List<LocalDate> = emptyList(),
-    val showsWorkMissions: Boolean = false
+    val showsWorkMissions: Boolean = false,
+    val earlierTimeOff: Map<LocalDate, AttendanceStatus> = emptyMap()
 )
 
 enum class AutomaticState { UNCLAIMED, CLAIMED, WAITING_RETRY, FINISHED, INTERRUPTED }

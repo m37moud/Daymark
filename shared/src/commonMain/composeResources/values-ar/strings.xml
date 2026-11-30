@@ -75,6 +75,8 @@
     <string name="history">السجل</string>
     <string name="plan">الخطة</string>
     <string name="settings">الإعدادات</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <string name="privacy_policy_open_failed">تعذّر فتح سياسة الخصوصية. حاول مرة أخرى بعد إعداد متصفح ويب.</string>
     <string name="routine_ready">جدولك جاهز</string>
     <string name="local_records">سجل حضورك محفوظ على هذا الهاتف.</string>
     <string name="welcome_name">مرحبًا، %1$s</string>
@@ -239,7 +241,8 @@
     <string name="show_all_records">عرض جميع السجلات</string>
     <string name="future_date_plan">تاريخ مخطط. لم يُسجل الحضور بعد.</string>
     <string name="onboarding_welcome">مرحبًا بك في دايمارك</string>
-    <string name="onboarding_welcome_body">تابع حضورك الشخصي في العمل أو المدرسة أو الدورة. تُحفظ سجلاتك على هذا الهاتف وتعمل دون اتصال. تقارير Google اختيارية. يُطلب الموقع فقط عند اختيار تسجيل مكانك أو التحقق من حضورك.</string>
+    <string name="onboarding_welcome_body">تابع حضورك الشخصي في العمل أو المدرسة أو الدورة. تُحفظ سجلاتك على هذا الهاتف وتعمل دون اتصال. تقارير Google اختيارية. يستخدم Daymark موقعك عند تسجيل مكان أو بدء التحقق من الحضور.</string>
+    <string name="onboarding_background_location_intro">إذا فعّلت التحقق التلقائي، يستخدم Daymark موقعك الدقيق للتحقق من حضورك قرب موعد وصولك المحدد، حتى عندما يكون التطبيق مغلقًا أو لا تستخدمه.</string>
     <string name="onboarding_profile">ملفك الشخصي</string>
     <string name="onboarding_place">مكانك</string>
     <string name="onboarding_review">مراجعة الإعداد</string>
@@ -333,6 +336,7 @@
     <string name="vacation_balance_load_failed">تعذّر تحميل رصيد الإجازات.</string>
     <string name="plan_storage_failed">تعذّر حفظ هذه التغييرات على الهاتف. حاول مجددًا.</string>
     <string name="history_earlier_vacation">إجازة قبل بدء التتبع</string>
+    <string name="history_earlier_holiday">عطلة قبل بدء التتبع</string>
     <string name="attendance_period">فترة حساب الحضور</string>
     <string name="attendance_period_dates">من %1$s إلى %2$s</string>
     <string name="attendance_period_balance_impact">%1$s · التغير في الأيام المستخدمة %2$s · الأيام المتبقية %3$s</string>
@@ -377,6 +381,10 @@
     <string name="result_notifications_requested">تم اختيار إشعارات النتائج</string>
     <string name="result_notifications_skipped">إشعارات النتائج متوقفة</string>
     <string name="onboarding_automation_help">يحاول Daymark التحقق عند وقت الحضور. قد يؤخّر Android المحاولة. يلزم إذن الموقع الدقيق وفي الخلفية.</string>
+    <string name="background_location_disclosure_title">الموقع في الخلفية</string>
+    <string name="background_location_disclosure_body">يستخدم Daymark موقعك الدقيق لتسجيل مكان حضورك. وإذا فعّلت التحقق التلقائي من الحضور، يستخدم موقعك الدقيق أيضًا قرب موعد وصولك المحدد، حتى عندما يكون التطبيق مغلقًا أو لا تستخدمه.</string>
+    <string name="background_location_disclosure_details">يحتفظ Daymark بإحداثيات مكانك المسجّل ويتخلّص من قراءة الموقع بعد كل تحقق. إذا ربطت جداول بيانات Google، يمكن أن يتضمن تقريرك وقت التحقق ونتيجته دون الإحداثيات. يمكنك إبقاء التحقق التلقائي متوقفًا وتسجيل حضورك يدويًا.</string>
+    <string name="background_location_disclosure_continue">متابعة</string>
     <string name="automatic_attempt_limit">إجمالي المحاولات اليومية</string>
     <string name="automatic_attempt_help">تُستخدم المحاولات الإضافية عند تعذّر التحقق من الموقع مؤقتًا وضمن فترة السماح.</string>
     <string name="automatic_attempt_review">إجمالي المحاولات اليومية: %1$s</string>

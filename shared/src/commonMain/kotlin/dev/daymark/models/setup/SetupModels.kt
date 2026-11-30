@@ -19,7 +19,8 @@ data class SetupDraft(
     val vacationYearBasis: VacationYearBasis = VacationYearBasis.CALENDAR,
     val automaticEnabled: Boolean = false,
     val automaticAttemptLimit: Int = DEFAULT_AUTOMATIC_ATTEMPT_LIMIT,
-    val resultNotificationsEnabled: Boolean = false
+    val resultNotificationsEnabled: Boolean = false,
+    val resultFailureSoundEnabled: Boolean = false
 ) {
     override fun toString() = "SetupDraft(metadata=<redacted>)"
 }
@@ -31,7 +32,8 @@ data class SetupCommand(
     val vacationYearBasis: VacationYearBasis = VacationYearBasis.CALENDAR,
     val automaticEnabled: Boolean = false,
     val automaticAttemptLimit: Int? = null,
-    val resultNotificationsEnabled: Boolean? = null
+    val resultNotificationsEnabled: Boolean? = null,
+    val resultFailureSoundEnabled: Boolean? = null
 ) {
     override fun toString() = "SetupCommand(metadata=<redacted>)"
 }

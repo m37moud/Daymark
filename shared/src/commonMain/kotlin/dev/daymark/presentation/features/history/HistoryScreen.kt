@@ -101,6 +101,7 @@ fun HistoryContent(
 
     var selectedDate by rememberSaveable(state.period.from.toString(), state.period.through.toString()) { mutableStateOf<String?>(null) }
     val selected = selectedDate?.let(LocalDate::parse)
+    val selectedEarlierTimeOff = selected in state.history.earlierTimeOff
     val shown = remember(state, selected) {
         state.history.records.filter {
             val date = it.plan.key.date
@@ -135,7 +136,7 @@ fun HistoryContent(
         item(contentType = "HistoryCalendarCard") {
             HistoryCalendarCard(
                 period = state.period,
-                records = state.history.records,
+                history = state.history,
                 today = state.today,
                 selected = selected,
                 onSelect = { selectedDate = it.toString() }
@@ -146,7 +147,7 @@ fun HistoryContent(
             HistoryFilterBanner(
                 selected = selected,
                 today = state.today,
-                records = state.history.records,
+                history = state.history,
                 language = language,
                 onClearFilter = { selectedDate = null },
                 onEditTimeOff = onEditTimeOff,
@@ -175,7 +176,7 @@ fun HistoryContent(
                     CircularProgressIndicator()
                 }
             }
-        } else if (shown.isEmpty() && (selected == null || selected <= state.today)) {
+        } else if (shown.isEmpty() && !selectedEarlierTimeOff && (selected == null || selected <= state.today)) {
             item(contentType = "HistoryEmptyState") {
                 HistoryEmptyState()
             }

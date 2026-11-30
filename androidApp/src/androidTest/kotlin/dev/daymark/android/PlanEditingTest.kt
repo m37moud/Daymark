@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -108,7 +110,7 @@ class PlanEditingTest {
     fun balanceEditorStaysOpenWhileSaving() {
         var state by mutableStateOf(balanceState())
         showBalance({ state }) { _, _ -> state = state.copy(saving = true) }
-        compose.onNodeWithText("Adjust available balance").performClick()
+        openBalanceEditor()
         compose.onNodeWithText("Save").performClick()
         compose.onNodeWithText("Adjustment note (optional)").assertIsDisplayed()
     }
@@ -136,20 +138,26 @@ class PlanEditingTest {
     }
 
     @Test
-    fun previewDoesNotReopenHistoryEditorAfterRestoration() {
+    fun dismissingRestoredPreviewReturnsToTheSameHistoryDraft() {
         var state by mutableStateOf(sampleState())
-        val actions = actions {
-            state = state.copy(
-                timeOffPreview = TimeOffPreview(
-                    1,
-                    emptyList(),
-                    emptyList(),
-                    -1,
-                    9,
-                    null
+        var previewedCommand: TimeOffCommand? = null
+        val actions = PlanActions(
+            previewTimeOff = { command ->
+                previewedCommand = command
+                state = state.copy(
+                    timeOffPreview = TimeOffPreview(
+                        expectedRevision = 1,
+                        affectedDays = emptyList(),
+                        resultingOutcomes = emptyList(),
+                        balanceDelta = 0,
+                        availableAfter = 10,
+                        rejection = null
+                    )
                 )
-            )
-        }
+            },
+            confirmTimeOff = {},
+            cancelPreview = { state = state.copy(timeOffPreview = null) }
+        )
         val restoration = StateRestorationTester(compose)
         applyAppLocale(AppLanguage.EN)
         restoration.setContent {
@@ -159,10 +167,18 @@ class PlanEditingTest {
                 }
             }
         }
+        compose.onNodeWithText("Holiday").performClick()
         compose.onNodeWithTag("time-off-preview").performClick()
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithTag("time-off-preview").assertDoesNotExist()
         compose.onNodeWithTag("preview-confirm").assertIsDisplayed()
+        compose.onNodeWithTag("preview-cancel").performClick()
+        compose.onNodeWithTag("preview-confirm").assertDoesNotExist()
+        compose.onNodeWithTag("time-off-preview").performClick()
+        compose.runOnIdle {
+            val command = previewedCommand as TimeOffCommand.Add
+            assertEquals(TimeOffKind.HOLIDAY, command.kind)
+            assertEquals(historyDate, command.from)
+        }
     }
 
     @Test
@@ -178,7 +194,7 @@ class PlanEditingTest {
             state = if (attempts == 1) state.copy(saveResult = PlanMutationResult.LocalSaveFailed)
             else state.copy(saveResult = PlanMutationResult.Applied, saveRevision = 1)
         }
-        compose.onNodeWithText("Adjust available balance").performClick()
+        openBalanceEditor()
         compose.onNodeWithText("Adjustment note (optional)")
             .performTextReplacement("Test adjustment")
         compose.onNodeWithText("Save").performClick()
@@ -233,7 +249,7 @@ class PlanEditingTest {
         )
         showBalance({ state }) { _, _ -> error("Unexpected balance save") }
         compose.onNodeWithText("Vacation balance · ${isolated("2027")}").assertIsDisplayed()
-        compose.onNodeWithText("Adjust available balance").performClick()
+        openBalanceEditor()
         compose.onNodeWithText("Adjust available balance · ${isolated("2027")}").assertIsDisplayed()
         compose.runOnIdle {
             state = state.copy(summary = VacationBalanceSummary(10, 0, 10, year = 2028))
@@ -278,6 +294,14 @@ class PlanEditingTest {
         compose.onNodeWithTag("today-vacation-balance").assertDoesNotExist()
         compose.runOnIdle { category = TrackerCategory.WORK }
         compose.onNodeWithTag("today-vacation-balance").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun openBalanceEditor() {
+        compose.onNode(
+            matcher = hasAnyAncestor(hasTestTag("today-vacation-balance")) and hasContentDescription(
+                "Edit"
+            )
+        ).performClick()
     }
 
     private fun balanceState() =

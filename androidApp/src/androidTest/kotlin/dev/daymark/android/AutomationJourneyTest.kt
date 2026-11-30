@@ -3,6 +3,8 @@ package dev.daymark.android
 import dev.daymark.data.local.RoomDatabaseTransactions
 
 import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.*
@@ -239,14 +241,32 @@ class AutomationJourneyTest {
             assertEquals(WorkInfo.State.ENQUEUED, infos.single().state)
         } finally { scheduler.cancelTrackerAwait(key.trackerId) }
     }
-    @Test fun manifest_has_no_exact_alarm_or_foreground_location_escape_hatch() {
-        val info = context.packageManager.getPackageInfo(context.packageName,
-            android.content.pm.PackageManager.GET_PERMISSIONS or android.content.pm.PackageManager.GET_SERVICES)
+
+    @Test
+    fun manifest_reserves_location_foreground_service_for_the_widget_and_has_no_exact_alarm() {
+        val info = context.packageManager.getPackageInfo(
+            context.packageName,
+            android.content.pm.PackageManager.GET_PERMISSIONS or android.content.pm.PackageManager.GET_SERVICES
+        )
         val permissions = info.requestedPermissions?.toSet().orEmpty()
         assertFalse("android.permission.SCHEDULE_EXACT_ALARM" in permissions)
         assertFalse("android.permission.USE_EXACT_ALARM" in permissions)
-        assertFalse("android.permission.FOREGROUND_SERVICE" in permissions)
-        assertTrue(info.services.orEmpty().none { it.name == "androidx.work.impl.foreground.SystemForegroundService" })
+        assertTrue("android.permission.FOREGROUND_SERVICE" in permissions)
+        assertTrue("android.permission.FOREGROUND_SERVICE_LOCATION" in permissions)
+        val services = info.services.orEmpty()
+        assertTrue(services.none { it.name == "androidx.work.impl.foreground.SystemForegroundService" })
+        val widgetService = services.single { it.name == WidgetCheckService::class.java.name }
+        assertFalse(widgetService.exported)
+        if (Build.VERSION.SDK_INT >= 29) {
+            val locationServices = services.filter { service ->
+                service.foregroundServiceType and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0
+            }
+            assertEquals(listOf(widgetService), locationServices)
+            assertEquals(
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                widgetService.foregroundServiceType
+            )
+        }
     }
 
 }

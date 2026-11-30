@@ -4,6 +4,7 @@ import dev.daymark.data.local.DatabaseTransactions
 import dev.daymark.data.local.dao.ProfileDao
 import dev.daymark.data.local.plan.PlanningSnapshotReader
 import dev.daymark.data.local.plan.PlanningStore
+import dev.daymark.data.local.plan.earlierTimeOffDates
 import dev.daymark.data.local.plan.earlierVacationDates
 import dev.daymark.data.local.plan.historyRecords
 import dev.daymark.data.local.plan.nextHistoryBoundary
@@ -14,6 +15,7 @@ import dev.daymark.models.attendance.HistoryRecord
 import dev.daymark.models.TodayDashboard
 import dev.daymark.models.WeekDaySummary
 import dev.daymark.models.attendance.AttendanceStatus
+import dev.daymark.plan.TimeOffKind
 import dev.daymark.repository.DashboardDataSource
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -25,7 +27,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
@@ -49,7 +50,7 @@ class TodayDashboardReader(
                 }
                 val period = state.periodSettings.periodFor(state.today)
                 val records = state.historyRecords(period.from, period.through)
-                emit(dashboard(state, period, records, state.earlierVacationDates(period.from, period.through)))
+                emit(dashboard(state = state, period = period, records = records))
                 delay((state.nextHistoryBoundary(records) - clock.now()).coerceAtLeast(1.milliseconds))
                 AppLogger.d("TodayDashboardReader", "Calendar boundary reached")
             }
@@ -63,8 +64,7 @@ class TodayDashboardReader(
     private fun dashboard(
         state: PlanningStore,
         period: AttendancePeriod,
-        records: List<HistoryRecord>,
-        earlierVacationDates: List<LocalDate>
+        records: List<HistoryRecord>
     ): TodayDashboard {
         val plan = state.plan(state.today)
         val place =
@@ -74,7 +74,19 @@ class TodayDashboardReader(
             date = state.today,
             period = period,
             placeName = place,
-            metrics = historyMetrics(records, state.today, earlierVacationDates),
+            metrics = historyMetrics(
+                records = records,
+                today = state.today,
+                earlierVacationDates = state.earlierVacationDates(
+                    from = period.from,
+                    through = period.through
+                ),
+                earlierHolidayCount = state.earlierTimeOffDates(
+                    from = period.from,
+                    through = period.through,
+                    kind = TimeOffKind.HOLIDAY
+                ).count()
+            ),
             week = week(state),
             nextAttendance = nextAttendance(state)
         )

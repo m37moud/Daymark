@@ -29,6 +29,7 @@ import dev.daymark.history.AttendancePeriod
 import dev.daymark.history.HistoryMetric
 import dev.daymark.history.historyMetrics
 import dev.daymark.logging.AppLogger
+import dev.daymark.models.attendance.AttendanceStatus
 import dev.daymark.models.attendance.HistoryMonth
 import dev.daymark.presentation.component.HistoryMetricsGrid
 import dev.daymark.presentation.component.attendancePeriodDates
@@ -56,7 +57,12 @@ internal fun HistoryMonthNavigator(
     today: LocalDate = period.from,
     onMetric: (HistoryMetric) -> Unit = {}
 ) {
-    val metrics = historyMetrics(history.records, today, history.earlierVacationDates)
+    val metrics = historyMetrics(
+        records = history.records,
+        today = today,
+        earlierVacationDates = history.earlierVacationDates,
+        earlierHolidayCount = history.earlierTimeOff.values.count { it == AttendanceStatus.HOLIDAY }
+    )
     LaunchedEffect(metrics) {
         AppLogger.d("HistoryMonthNavigator", "History metrics: $metrics")
     }

@@ -56,11 +56,12 @@ import dev.daymark.models.attendance.AttendanceStatus
 import dev.daymark.models.attendance.DayKey
 import dev.daymark.models.attendance.DayOutcome
 import dev.daymark.models.attendance.DayPlan
+import dev.daymark.models.attendance.HistoryMonth
 import dev.daymark.models.attendance.HistoryRecord
 import dev.daymark.models.attendance.RegisteredPlace
 import dev.daymark.models.attendance.TrackerCategory
-import dev.daymark.presentation.component.calendarWeeks
 import dev.daymark.presentation.component.attendanceGlyph
+import dev.daymark.presentation.component.calendarWeeks
 import dev.daymark.presentation.component.label
 import dev.daymark.presentation.component.shortLabel
 import dev.daymark.resources.Res
@@ -83,14 +84,16 @@ import kotlin.time.Instant
 @Composable
 internal fun HistoryCalendarCard(
     period: AttendancePeriod,
-    records: List<HistoryRecord>,
+    history: HistoryMonth,
     today: LocalDate,
     selected: LocalDate?,
     onSelect: (LocalDate) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val language = LocalAppLanguage.current
-    val byDate = remember(records) { records.associateBy { it.plan.key.date } }
+    val recordStatuses = remember(history.records) {
+        history.records.associate { it.plan.key.date to it.outcome.status }
+    }
 
     Card(
         modifier = modifier
@@ -146,7 +149,12 @@ internal fun HistoryCalendarCard(
                 },
                 label = "calendarMonthTransition"
             ) { displayedPeriod ->
-                val weeks = remember(displayedPeriod) { calendarWeeks(displayedPeriod.from, displayedPeriod.through) }
+                val weeks = remember(displayedPeriod) {
+                    calendarWeeks(
+                        displayedPeriod.from,
+                        displayedPeriod.through
+                    )
+                }
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -162,7 +170,8 @@ internal fun HistoryCalendarCard(
                                 } else {
                                     CalendarDayCell(
                                         date = date,
-                                        record = byDate[date],
+                                        status = recordStatuses[date]
+                                            ?: history.earlierTimeOff[date],
                                         today = today,
                                         isSelected = date == selected,
                                         language = language,
@@ -216,7 +225,7 @@ internal fun HistoryCalendarCard(
 @Composable
 private fun CalendarDayCell(
     date: LocalDate,
-    record: HistoryRecord?,
+    status: AttendanceStatus?,
     today: LocalDate,
     isSelected: Boolean,
     language: AppLanguage,
@@ -224,8 +233,7 @@ private fun CalendarDayCell(
     modifier: Modifier = Modifier
 ) {
     val isToday = date == today
-    val planned = date > today && record == null
-    val status = record?.outcome?.status
+    val planned = date > today && status == null
 
     val label = if (planned) {
         str(Res.string.planned_date)
@@ -366,6 +374,8 @@ private fun LegendBadge(
     }
 }
 
+private val previewEarlierDayOff = LocalDate(year = 2026, month = 10, day = 30)
+
 @Preview
 @Preview(name = "Narrow large text", widthDp = 320, fontScale = 2f)
 @Composable
@@ -432,7 +442,13 @@ private fun HistoryCalendarCardPreview() {
     DaymarkTheme(ThemePreference.LIGHT) {
         HistoryCalendarCard(
             period = AttendancePeriodSettings(20).period(LocalDate(2026, 11, 1)),
-            records = sampleRecords,
+            history = HistoryMonth(
+                records = sampleRecords,
+                present = 1,
+                late = 1,
+                absent = 1,
+                earlierTimeOff = mapOf(previewEarlierDayOff to AttendanceStatus.DAY_OFF)
+            ),
             today = sampleDate,
             selected = sampleDate,
             onSelect = {}
@@ -447,9 +463,15 @@ private fun HistoryCalendarCardDarkPreview() {
     DaymarkTheme(ThemePreference.DARK) {
         HistoryCalendarCard(
             period = AttendancePeriodSettings(20).period(LocalDate(2026, 11, 1)),
-            records = emptyList(),
+            history = HistoryMonth(
+                records = emptyList(),
+                present = 0,
+                late = 0,
+                absent = 0,
+                earlierTimeOff = mapOf(previewEarlierDayOff to AttendanceStatus.DAY_OFF)
+            ),
             today = sampleDate,
-            selected = null,
+            selected = previewEarlierDayOff,
             onSelect = {}
         )
     }

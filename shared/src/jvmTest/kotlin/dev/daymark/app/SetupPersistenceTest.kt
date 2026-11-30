@@ -23,6 +23,7 @@ import dev.daymark.settings.ThemePreference
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -88,6 +89,7 @@ class SetupPersistenceTest {
             assertEquals("Saved", legacy.displayName)
             assertNull(legacy.attendanceClosingDay)
             assertEquals(VacationYearBasis.CALENDAR, legacy.vacationYearBasis)
+            assertFalse(legacy.resultFailureSoundEnabled)
             assertEquals("١٢", legacy.openingBalanceText)
             db.profileDao().putSetting(
                 SettingEntity(

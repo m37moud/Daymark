@@ -10,9 +10,11 @@ import dev.daymark.app.setupSteps
 import dev.daymark.location.canRunAutomaticCheck
 import dev.daymark.location.requestAutomation
 import dev.daymark.notifications.AttendanceResultNotifier
+import dev.daymark.notifications.ResultNotificationChannel
 import dev.daymark.app.invalidStep
 import dev.daymark.app.openingBalanceDays
 import dev.daymark.app.restoredStep
+import dev.daymark.location.LocationCapabilities
 import dev.daymark.location.LocationFailure
 import dev.daymark.location.LocationGateway
 import dev.daymark.location.LocationPermissionPort
@@ -344,16 +346,31 @@ class SetupViewModel(
     }
 
     fun setAutomaticCheck(enabled: Boolean) {
-        if (!canEdit() || state.value.draft.step != SetupStep.AUTOMATION) return
+        if (!canEditAutomation()) return
         updateDraft(draft = state.value.draft.copy(automaticEnabled = enabled))
         if (enabled) requestAttendanceOption { permissions.requestAutomation() }
     }
 
     fun setResultNotifications(enabled: Boolean) {
-        if (!canEdit() || state.value.draft.step != SetupStep.AUTOMATION) return
+        if (!canEditAutomation()) return
         updateDraft(draft = state.value.draft.copy(resultNotificationsEnabled = enabled))
         if (enabled) requestAttendanceOption { resultNotifications?.awaitPermission() }
     }
+
+    fun setResultFailureSound(enabled: Boolean) {
+        if (!canEditAutomation()) return
+        updateDraft(draft = state.value.draft.copy(resultFailureSoundEnabled = enabled))
+    }
+
+    fun enableResultFailureChannel() {
+        if (!canEditAutomation()) return
+        val controls = resultNotifications?.androidControls ?: return
+        AppLogger.d(tag = "SetupViewModel", message = "Enabling failure notification channel")
+        controls.enableFailureChannel()
+    }
+
+    private fun canEditAutomation() =
+        canEdit() && state.value.draft.step == SetupStep.AUTOMATION
 
     private fun requestAttendanceOption(request: suspend () -> Unit) {
         state.update { it.copy(requestingAttendanceOption = true) }
@@ -372,11 +389,18 @@ class SetupViewModel(
         }
     }
 
-    fun openResultNotificationSettings() {
-        resultNotifications?.androidControls?.openAppSettings()
+    fun openResultNotificationSettings(channel: ResultNotificationChannel?) {
+        val controls = resultNotifications?.androidControls ?: return
+        if (channel == null) controls.openAppSettings() else controls.openChannelSettings(channel = channel)
     }
 
     fun openLocationSettings() = permissions.openSystemSettings()
+
+    internal fun needsPreciseLocationPermission(): Boolean =
+        !permissions.current().hasPreciseLocationPermission
+
+    private val LocationCapabilities.hasPreciseLocationPermission: Boolean
+        get() = foregroundGranted && preciseGranted
 
     fun useCurrentLocation() {
         if (!canEdit()) {
@@ -388,14 +412,14 @@ class SetupViewModel(
         viewModelScope.launch {
             try {
                 var capability = permissions.current()
-                if (!capability.foregroundGranted || !capability.preciseGranted) {
+                if (!capability.hasPreciseLocationPermission) {
                     AppLogger.d(
                         "SetupViewModel",
                         "Requesting foreground precise location permission"
                     )
                     capability = permissions.requestForeground()
                 }
-                if (!capability.foregroundGranted || !capability.preciseGranted) {
+                if (!capability.hasPreciseLocationPermission) {
                     AppLogger.i(
                         "SetupViewModel",
                         "Current location registration denied by permission state"
@@ -502,6 +526,7 @@ class SetupViewModel(
         automaticEnabled = platform == HostPlatform.ANDROID && automaticEnabled &&
             permissions.current().canRunAutomaticCheck,
         resultNotificationsEnabled = if (platform == HostPlatform.ANDROID) resultNotificationsEnabled else null,
+        resultFailureSoundEnabled = resultFailureSoundEnabled.takeIf { platform == HostPlatform.ANDROID },
         automaticAttemptLimit = automaticAttemptLimit.takeIf { platform == HostPlatform.ANDROID }
     )
 

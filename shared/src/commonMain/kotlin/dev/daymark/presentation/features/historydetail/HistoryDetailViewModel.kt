@@ -85,7 +85,11 @@ class HistoryDetailViewModel(
     fun selectRange(from: LocalDate, through: LocalDate) {
         val current = state.value
         val startsTooEarly = current.range.firstDate?.let { from < it } == true
-        val allowsEarlierStart = current.metric in setOf(HistoryMetric.LEAVE_REST, HistoryMetric.WORK_MISSION)
+        val allowsEarlierStart = current.metric in setOf(
+            HistoryMetric.LEAVE_REST,
+            HistoryMetric.HOLIDAY,
+            HistoryMetric.WORK_MISSION
+        )
         val invalid = from > through || (!allowsEarlierStart && startsTooEarly)
         state.update { it.copy(invalidRange = invalid) }
         if (invalid) return
@@ -96,7 +100,11 @@ class HistoryDetailViewModel(
                 from = from,
                 through = through,
                 ready = false,
-                range = it.range.copy(records = emptyList(), earlierVacationDates = emptyList())
+                range = it.range.copy(
+                    records = emptyList(),
+                    earlierVacationDates = emptyList(),
+                    earlierTimeOff = emptyMap()
+                )
             )
         }
         selected.value = from to through

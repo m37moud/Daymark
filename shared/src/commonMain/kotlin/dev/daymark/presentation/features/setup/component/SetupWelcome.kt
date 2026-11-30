@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.daymark.app.HostPlatform
 import dev.daymark.resources.Res
+import dev.daymark.resources.onboarding_background_location_intro
 import dev.daymark.resources.onboarding_illustration
 import dev.daymark.resources.onboarding_welcome_body
 import dev.daymark.resources.setup_description
@@ -25,7 +27,7 @@ import dev.daymark.settings.str
 import org.jetbrains.compose.resources.painterResource
 
 @Composable
-internal fun SetupWelcome(modifier: Modifier = Modifier) {
+internal fun SetupWelcome(platform: HostPlatform, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -61,5 +63,12 @@ internal fun SetupWelcome(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (platform == HostPlatform.ANDROID) {
+            Text(
+                text = str(resource = Res.string.onboarding_background_location_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

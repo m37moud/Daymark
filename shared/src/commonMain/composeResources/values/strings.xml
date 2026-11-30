@@ -72,6 +72,8 @@
     <string name="history">History</string>
     <string name="plan">Plan</string>
     <string name="settings">Settings</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_open_failed">Could not open the privacy policy. Try again after setting up a web browser.</string>
     <string name="routine_ready">Your routine is ready</string>
     <string name="local_records">Your attendance stays on this phone.</string>
     <string name="welcome_name">Hello, %1$s</string>
@@ -234,7 +236,8 @@
     <string name="show_all_records">Show all records</string>
     <string name="future_date_plan">Planned date. Attendance has not been recorded yet.</string>
     <string name="onboarding_welcome">Welcome to Daymark</string>
-    <string name="onboarding_welcome_body">Track your own attendance at work, school, or a course. Your records stay on this phone and work offline. Google reporting is optional. Location is requested only when you choose to register your place or check attendance.</string>
+    <string name="onboarding_welcome_body">Track your own attendance at work, school, or a course. Your records stay on this phone and work offline. Google reporting is optional. Daymark uses location when you register a place or start a check.</string>
+    <string name="onboarding_background_location_intro">If you enable automatic checks, Daymark uses precise location to check your attendance around your scheduled arrival, even when the app is closed or not in use.</string>
     <string name="onboarding_profile">Your profile</string>
     <string name="onboarding_place">Your place</string>
     <string name="onboarding_review">Review your setup</string>
@@ -328,6 +331,7 @@
     <string name="vacation_balance_load_failed">Could not load the vacation balance.</string>
     <string name="plan_storage_failed">Could not save these changes on this phone. Try again.</string>
     <string name="history_earlier_vacation">Leave before tracking began</string>
+    <string name="history_earlier_holiday">Holiday before tracking began</string>
     <string name="attendance_period">Attendance period</string>
     <string name="attendance_period_dates">%1$s to %2$s</string>
     <string name="attendance_period_balance_impact">%1$s · Change in used days %2$s · Days remaining %3$s</string>
@@ -372,6 +376,10 @@
     <string name="result_notifications_requested">Result notifications requested</string>
     <string name="result_notifications_skipped">Result notifications off</string>
     <string name="onboarding_automation_help">Daymark tries to check attendance at arrival. Android may delay it. Precise location and background access are required.</string>
+    <string name="background_location_disclosure_title">Background location</string>
+    <string name="background_location_disclosure_body">Daymark uses precise location to register your attendance place. If you enable automatic attendance checks, Daymark also uses precise location near your scheduled arrival, even when the app is closed or not in use.</string>
+    <string name="background_location_disclosure_details">Daymark keeps the coordinates of your registered place and discards the location reading after each check. If you connect Google Sheets, your report can include the check time and result without coordinates. You can keep automatic checks off and check in manually.</string>
+    <string name="background_location_disclosure_continue">Continue</string>
     <string name="automatic_attempt_limit">Total daily attempts</string>
     <string name="automatic_attempt_help">Extra attempts are only used for temporary location failures within the grace period.</string>
     <string name="automatic_attempt_review">Total daily attempts: %1$s</string>

@@ -26,8 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
-import dev.daymark.models.attendance.HistoryRecord
+import dev.daymark.models.attendance.HistoryMonth
 import dev.daymark.models.attendance.TrackerCategory
+import dev.daymark.presentation.component.label
 import dev.daymark.resources.Res
 import dev.daymark.resources.edit_time_off
 import dev.daymark.resources.future_date_plan
@@ -44,7 +45,7 @@ import kotlinx.datetime.LocalDate
 internal fun HistoryFilterBanner(
     selected: LocalDate?,
     today: LocalDate,
-    records: List<HistoryRecord>,
+    history: HistoryMonth,
     language: AppLanguage,
     onClearFilter: () -> Unit,
     onEditTimeOff: (LocalDate) -> Unit,
@@ -59,8 +60,10 @@ internal fun HistoryFilterBanner(
     ) {
         if (selected == null) return@AnimatedVisibility
 
-        val record = records.firstOrNull { it.plan.key.date == selected }
+        val record = history.records.firstOrNull { it.plan.key.date == selected }
         val isFutureWithoutRecord = selected > today && record == null
+        val dateMessage = history.earlierTimeOff[selected]?.label()
+            ?: Res.string.future_date_plan.takeIf { isFutureWithoutRecord }
         val canBookFutureMission = selected > today && record?.plan?.category == TrackerCategory.WORK &&
                 record.outcome.offReason == null
 
@@ -106,16 +109,16 @@ internal fun HistoryFilterBanner(
                     }
                 }
 
-                if (isFutureWithoutRecord) {
+                if (dateMessage != null) {
                     Column(
                         modifier = Modifier.padding(top = 4.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = str(Res.string.future_date_plan),
+                            text = str(dateMessage),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.testTag("history-future-plan")
+                            modifier = if (isFutureWithoutRecord) Modifier.testTag(tag = "history-future-plan") else Modifier
                         )
                         OutlinedButton(
                             onClick = { onEditTimeOff(selected) }
@@ -136,7 +139,7 @@ private fun HistoryFilterBannerPreview() {
         HistoryFilterBanner(
             selected = LocalDate(2026, 11, 8),
             today = LocalDate(2026, 11, 7),
-            records = emptyList(),
+            history = HistoryMonth(records = emptyList(), present = 0, late = 0, absent = 0),
             language = AppLanguage.EN,
             onClearFilter = {},
             onEditTimeOff = {}
